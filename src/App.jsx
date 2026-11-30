@@ -93,6 +93,7 @@ import { SettingsProvider, useSettings } from "./context/SettingsContext"; // Im
 const Contacto = lazy(() => import("./pages/Contacto"));
 const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
+const FAQ = lazy(() => import("./pages/FAQ/FAQ"));
 
 function AppContent() {
   const location = useLocation();
@@ -393,6 +394,14 @@ function AppContent() {
                       element={
                         <PageWrapper>
                           <BlogPost />
+                        </PageWrapper>
+                      }
+                    />
+                    <Route
+                      path="/faq"
+                      element={
+                        <PageWrapper>
+                          <FAQ />
                         </PageWrapper>
                       }
                     />

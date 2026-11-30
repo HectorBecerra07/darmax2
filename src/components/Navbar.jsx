@@ -102,6 +102,7 @@ export default function NavBar() {
     { href: "/nosotros", text: "NOSOTROS" },
     { href: "/proyectos-empresariales", text: "PROYECTOS" },
     { href: "/blog", text: "BLOG" },
+    { href: "/faq", text: "FAQ" },
     { href: "/contacto", text: "CONTACTO" },
   ];
 

@@ -12,6 +12,8 @@ const SEO = ({
   keywords, 
   image, 
   type = 'website',
+  robots = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1',
+  breadcrumbs = null, // Array de { name, url } para BreadcrumbList
   productData = null, // Datos para Schema de Producto
   localBizData = null, // Datos para Schema de Negocio Local específico
   faqData = null // Array de preguntas/respuestas para FAQPage
@@ -83,15 +85,45 @@ const SEO = ({
 
   // 3. Schema FAQ (Si aplica)
   if (faqData && faqData.length > 0) {
+    baseSchema['@graph'].push(
+      {
+        "@type": "WebPage",
+        "@id": `${canonicalUrl}#webpage`,
+        "url": canonicalUrl,
+        "name": fullTitle,
+        "description": metaDesc,
+        "inLanguage": "es-MX",
+        "isPartOf": { "@id": `${domain}/#website` },
+        "about": { "@id": `${domain}/#organization` }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${canonicalUrl}#faqpage`,
+        "url": canonicalUrl,
+        "inLanguage": "es-MX",
+        "isPartOf": { "@id": `${domain}/#website` },
+        "mainEntity": faqData.map(item => ({
+          "@type": "Question",
+          "name": item.question,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": item.answer
+          }
+        }))
+      }
+    );
+  }
+
+  // 3b. Schema BreadcrumbList (Si aplica)
+  if (breadcrumbs && breadcrumbs.length > 0) {
     baseSchema['@graph'].push({
-      "@type": "FAQPage",
-      "mainEntity": faqData.map(item => ({
-        "@type": "Question",
-        "name": item.question,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": item.answer
-        }
+      "@type": "BreadcrumbList",
+      "@id": `${canonicalUrl}#breadcrumb`,
+      "itemListElement": breadcrumbs.map((crumb, idx) => ({
+        "@type": "ListItem",
+        "position": idx + 1,
+        "name": crumb.name,
+        "item": crumb.url.startsWith('http') ? crumb.url : `${domain}${crumb.url}`
       }))
     });
   }
@@ -124,10 +156,13 @@ const SEO = ({
 
   return (
     <Helmet>
-      {/* Estándar */}
+      {/* Estándar (Navegador y Buscadores Google / Bing) */}
       <title>{fullTitle}</title>
       <meta name="description" content={metaDesc} />
       <meta name="keywords" content={keywords || "purificadoras de agua, vending machines, negocio rentable, franquicia agua, darmax"} />
+      <meta name="author" content={siteName} />
+      <meta name="robots" content={robots} />
+      <meta name="bingbot" content={robots} />
       <link rel="canonical" href={canonicalUrl} />
 
       {/* Open Graph / Facebook / WhatsApp */}
@@ -135,6 +170,7 @@ const SEO = ({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={metaDesc} />
       <meta property="og:image" content={metaImage} />
+      <meta property="og:image:alt" content={fullTitle} />
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:site_name" content={siteName} />
       <meta property="og:locale" content="es_MX" />
@@ -144,6 +180,7 @@ const SEO = ({
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={metaDesc} />
       <meta name="twitter:image" content={metaImage} />
+      <meta name="twitter:image:alt" content={fullTitle} />
 
       {/* Datos Estructurados JSON-LD */}
       <script type="application/ld+json">
