@@ -155,7 +155,7 @@ function SnakePillLink({
   );
 }
 
-export default function NavBar() {
+export default function NavBar({ topOffsetClass = "top-0" }) {
   const [navOpen, setNavOpen] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -268,8 +268,8 @@ export default function NavBar() {
       <nav
         ref={navRef}
         className={`
-          fixed top-0 left-0 right-0 z-50 w-full flex items-center h-[72px]
-          transition-all duration-700 border-b font-montserrat not-italic
+          fixed ${topOffsetClass} left-0 right-0 z-50 w-full flex items-center h-[72px]
+          transition-all duration-500 border-b font-montserrat not-italic
           ${bgClass}
           ${isScrolled ? 'shadow-[0_8px_32px_rgba(0,0,0,0.08)]' : ''}
         `}

@@ -247,7 +247,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                         transition={{ delay: 0.08, duration: 0.4, ease: "easeOut" }}
                         src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1794712508/M%C3%A1quina_expendedora_DARMAX_con_marco_negro_stdff5.png", 700)} 
                         alt="Máquina Expendedora Vending Darmax con marco negro"
-                        fetchPriority="high"
+                        fetchpriority="high"
                         loading="eager"
                         width="350"
                         height="365"
@@ -262,7 +262,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                         transition={{ delay: 0.12, duration: 0.4, ease: "easeOut" }}
                         src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1794712507/Purificadora_de_Agua_Premium_Negra_ubdjfc.png", 700)} 
                         alt="Purificadora de Agua Premium Touch con marco negro"
-                        fetchPriority="high"
+                        fetchpriority="high"
                         loading="eager"
                         width="350"
                         height="365"
@@ -288,7 +288,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                       transition={{ delay: 0.08, duration: 0.4, ease: "easeOut" }}
                       src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1794712234/limpieza_8_joqhoc.png", 700)} 
                       alt="Máquina Vending de Limpieza 8 Productos Darmax Clean"
-                      fetchPriority="high"
+                      fetchpriority="high"
                       loading="eager"
                       width="350"
                       height="525"
@@ -300,7 +300,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                       transition={{ delay: 0.12, duration: 0.4, ease: "easeOut" }}
                       src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1794712234/limpieza_5_c8ulvc.png", 700)} 
                       alt="Máquina Vending de Limpieza 5 Productos Darmax Clean"
-                      fetchPriority="high"
+                      fetchpriority="high"
                       loading="eager"
                       width="350"
                       height="525"
