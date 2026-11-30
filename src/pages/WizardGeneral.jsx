@@ -49,6 +49,7 @@ export default function WizardGeneral() {
   const [selectedModel, setSelectedModel] = useState(null);
   const [extrasPrice, setExtrasPrice] = useState(0);
   const [summaryData, setSummaryData] = useState(null);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
 
   const [allModels, setAllModels] = useState(() => getCachedConfiguradorModels() || []);
   const [loadingModels, setLoadingModels] = useState(() => !getCachedConfiguradorModels());
@@ -568,6 +569,8 @@ export default function WizardGeneral() {
                 <Step4Summary
                   summaryData={summaryData}
                   onBack={prevStep}
+                  appliedCoupon={appliedCoupon}
+                  onCouponChange={setAppliedCoupon}
                 />
               </div>
             )}

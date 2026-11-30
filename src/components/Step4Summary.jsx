@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { MODEL_SPECS } from "../utils/modelSpecs";
 import { useUser } from "../context/UserContext";
 import { optimizeCloudinaryUrl } from "../utils/cloudinary";
+import CouponApplierCard, { computeLocalCouponDiscount } from "./CouponApplierCard";
 import {
   DocumentTextIcon,
   CheckBadgeIcon,
@@ -126,8 +127,13 @@ const loadTemplateAsDataUrl = async (url) => {
 export default function Step4Summary({
   summaryData, // Objeto completo con model, selectedExtras, displayImage, secondaryImage
   onBack,
+  appliedCoupon: controlledCoupon,
+  onCouponChange,
 }) {
   const { user, token } = useUser();
+  const [internalCoupon, setInternalCoupon] = useState(null);
+  const activeCoupon = controlledCoupon !== undefined ? controlledCoupon : internalCoupon;
+  const updateCoupon = onCouponChange || setInternalCoupon;
 
   const [cliente, setCliente] = useState({
     nombre: "",
@@ -284,8 +290,37 @@ export default function Step4Summary({
     0
   );
 
-  const precioBaseModelo = model.basePrice ?? 0;
-  const precioTotal = precioBaseModelo + precioExtras;
+  const precioBaseModelo = Math.max(0, Number(model.basePrice) || 0);
+  const subtotalInversion = precioBaseModelo + precioExtras;
+  const { descuento: localDescuento } = activeCoupon?.cupon
+    ? computeLocalCouponDiscount(activeCoupon.cupon, subtotalInversion)
+    : { descuento: 0 };
+  const descuentoCupon =
+    cotizacionResult?.descuento != null ? Number(cotizacionResult.descuento) : localDescuento;
+  const cuponCodigoAplicado =
+    cotizacionResult?.cuponCodigo !== undefined
+      ? cotizacionResult.cuponCodigo
+      : activeCoupon?.cupon?.codigo || null;
+  const subtotalConfirmado =
+    cotizacionResult?.subtotal != null ? Number(cotizacionResult.subtotal) : subtotalInversion;
+  const precioTotal =
+    cotizacionResult?.total != null
+      ? Number(cotizacionResult.total)
+      : Math.max(0, subtotalInversion - localDescuento);
+
+  const couponPricingPayload = React.useMemo(
+    () => ({
+      costos: {
+        modelId: model?.id || null,
+        modelSlug: model?.slug || null,
+      },
+      extrasSeleccionados: (selectedExtras || []).map((me) => ({
+        modelExtraId: String(me.id || ""),
+        extraId: String(me.extra?.id || me.extraId || ""),
+      })),
+    }),
+    [model?.id, model?.slug, selectedExtras]
+  );
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -325,16 +360,20 @@ export default function Step4Summary({
           cp: cliente.cp.trim(),
         },
         costos: {
+          modelId: model.id || null,
+          modelSlug: model.slug || null,
           modeloNombre: model.name || "Equipo Darmax",
-          modelo: Number(precioBaseModelo),
         },
         extrasSeleccionados: (selectedExtras || []).map((me) => ({
-          id: String(me.extra?.id || me.id || ""),
+          modelExtraId: String(me.id || ""),
+          extraId: String(me.extra?.id || me.extraId || ""),
+          id: String(me.id || me.extra?.id || ""),
           name: String(me.extra?.name || me.name || "Extra"),
-          basePrice: Number(me.priceOverride ?? me.extra?.basePrice ?? 0),
         })),
         diasValidez: 7,
         nombreAsesor: "Configurador Web",
+        cuponCodigo: cuponCodigoAplicado,
+        contexto: "CONFIGURADOR",
       };
 
       const headers = {
@@ -359,6 +398,12 @@ export default function Step4Summary({
         setQuotaError(msg);
         toast.error("Límite mensual de 3 cotizaciones alcanzado.");
         return;
+      }
+
+      // Nunca usar fallback externo ante errores de validación o cupón inválido (4xx)
+      if (response.status >= 400 && response.status < 500) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || "Verifica los datos o el cupón aplicado.");
       }
 
       let data;
@@ -413,6 +458,12 @@ export default function Step4Summary({
         return `- ${nombreExtra}: $${toMoney(precioExtra)} MXN`;
       });
       bloques.push(`Extras Seleccionados:\n${lineasExtras.join("\n")}`);
+    }
+
+    if (descuentoCupon > 0) {
+      bloques.push(
+        `Subtotal: $${toMoney(subtotalInversion)} MXN\nCupón aplicado (${cuponCodigoAplicado}): -$${toMoney(descuentoCupon)} MXN`
+      );
     }
 
     bloques.push(`Inversión Total Estimada: $${toMoney(precioTotal)} MXN`);
@@ -608,7 +659,7 @@ export default function Step4Summary({
       });
 
       const conceptosHeight = preparedConceptos.reduce((acc, r) => acc + r.height, 0);
-      const totalsFooterH = 22;
+      const totalsFooterH = descuentoCupon > 0 ? 34 : 22;
       const cotizacionCardH = 18 + conceptosHeight + totalsFooterH;
       ensureSpace(Math.min(cotizacionCardH + 5, MAX_CONTENT_Y - PAGE_TOP_NEXT));
 
@@ -655,12 +706,27 @@ export default function Step4Summary({
         doc.setDrawColor(209, 213, 219);
         doc.line(M + 5, rowY - 0.5, pageW - M - 5, rowY - 0.5);
 
+        let totalsOffsetY = rowY;
+        if (descuentoCupon > 0) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9);
+          doc.setTextColor("#4b5563");
+          doc.text("Subtotal", M + 5, totalsOffsetY + 5.5);
+          doc.text(`$${toMoney(subtotalInversion)} MXN`, pageW - M - 5, totalsOffsetY + 5.5, { align: "right" });
+
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor("#059669");
+          doc.text(`Descuento (${cuponCodigoAplicado || "Cupón"})`, M + 5, totalsOffsetY + 11);
+          doc.text(`-$${toMoney(descuentoCupon)} MXN`, pageW - M - 5, totalsOffsetY + 11, { align: "right" });
+          totalsOffsetY += 12;
+        }
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
         doc.setTextColor("#111827");
-        doc.text("Inversión Total Estimada", M + 5, rowY + 6.5);
+        doc.text("Inversión Total Estimada", M + 5, totalsOffsetY + 6.5);
         doc.setTextColor("#0f766e");
-        doc.text(`$${toMoney(precioTotal)} MXN`, pageW - M - 5, rowY + 6.5, { align: "right" });
+        doc.text(`$${toMoney(precioTotal)} MXN`, pageW - M - 5, totalsOffsetY + 6.5, { align: "right" });
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
@@ -668,7 +734,7 @@ export default function Step4Summary({
         doc.text(
           "*Fletes y viáticos a cotizar según tu ubicación. Válido por 7 días a partir de la fecha de emisión.",
           M + 5,
-          rowY + 12.5
+          totalsOffsetY + 12.5
         );
 
         y += cotizacionCardH + 5;
@@ -678,23 +744,38 @@ export default function Step4Summary({
           title: "Cotización — Conceptos y Precios",
           items: conceptoRows.map((r) => `${r.label} — ${r.price}`),
         });
-        ensureSpace(24);
-        drawCardSurface(y, 20);
+        const fallbackCardH = descuentoCupon > 0 ? 32 : 20;
+        ensureSpace(fallbackCardH + 4);
+        drawCardSurface(y, fallbackCardH);
+        let fallbackY = y;
+        if (descuentoCupon > 0) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9);
+          doc.setTextColor("#4b5563");
+          doc.text("Subtotal", M + 5, fallbackY + 7);
+          doc.text(`$${toMoney(subtotalInversion)} MXN`, pageW - M - 5, fallbackY + 7, { align: "right" });
+
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor("#059669");
+          doc.text(`Descuento (${cuponCodigoAplicado || "Cupón"})`, M + 5, fallbackY + 12.5);
+          doc.text(`-$${toMoney(descuentoCupon)} MXN`, pageW - M - 5, fallbackY + 12.5, { align: "right" });
+          fallbackY += 12;
+        }
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
         doc.setTextColor("#111827");
-        doc.text("Inversión Total Estimada", M + 5, y + 8.5);
+        doc.text("Inversión Total Estimada", M + 5, fallbackY + 8.5);
         doc.setTextColor("#0f766e");
-        doc.text(`$${toMoney(precioTotal)} MXN`, pageW - M - 5, y + 8.5, { align: "right" });
+        doc.text(`$${toMoney(precioTotal)} MXN`, pageW - M - 5, fallbackY + 8.5, { align: "right" });
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
         doc.setTextColor("#6b7280");
         doc.text(
           "*Fletes y viáticos a cotizar según tu ubicación. Válido por 7 días a partir de la fecha de emisión.",
           M + 5,
-          y + 14.5
+          fallbackY + 14.5
         );
-        y += 25;
+        y += fallbackCardH + 5;
       }
 
       // 3. Recuadro en lista: Características técnicas del gabinete
@@ -973,32 +1054,43 @@ export default function Step4Summary({
         )}
       </div>
 
-      {/* Extras y Resumen de Totales */}
+      {/* Extras, Cupón y Resumen de Totales */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 p-6 sm:p-7 bg-white border border-slate-100 rounded-[2.5rem] shadow-lg shadow-slate-200/50 space-y-4">
-          <h3 className="font-black text-slate-900 tracking-tight uppercase text-xs">
-            Extras Adicionales ({selectedExtras.length})
-          </h3>
-          {selectedExtras.length > 0 ? (
-            <ul className="space-y-2.5">
-              {selectedExtras.map((me) => (
-                <li
-                  key={me.id}
-                  className="flex justify-between items-center p-3.5 bg-slate-50 hover:bg-slate-100/70 rounded-2xl transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-[#168387]" />
-                    <span className="text-sm font-bold text-slate-700">{me.extra?.name || me.name}</span>
-                  </div>
-                  <span className="text-sm font-black text-slate-900">
-                    ${toMoney(me.priceOverride ?? me.extra?.basePrice)} MXN
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-slate-400 text-sm italic py-4">No se han añadido componentes adicionales.</p>
-          )}
+        <div className="md:col-span-2 space-y-5">
+          <div className="p-6 sm:p-7 bg-white border border-slate-100 rounded-[2.5rem] shadow-lg shadow-slate-200/50 space-y-4">
+            <h3 className="font-black text-slate-900 tracking-tight uppercase text-xs">
+              Extras Adicionales ({selectedExtras.length})
+            </h3>
+            {selectedExtras.length > 0 ? (
+              <ul className="space-y-2.5">
+                {selectedExtras.map((me) => (
+                  <li
+                    key={me.id}
+                    className="flex justify-between items-center p-3.5 bg-slate-50 hover:bg-slate-100/70 rounded-2xl transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 rounded-full bg-[#168387]" />
+                      <span className="text-sm font-bold text-slate-700">{me.extra?.name || me.name}</span>
+                    </div>
+                    <span className="text-sm font-black text-slate-900">
+                      ${toMoney(me.priceOverride ?? me.extra?.basePrice)} MXN
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-slate-400 text-sm italic py-4">No se han añadido componentes adicionales.</p>
+            )}
+          </div>
+
+          <CouponApplierCard
+            subtotal={subtotalInversion}
+            contexto="CONFIGURADOR"
+            pricingPayload={couponPricingPayload}
+            appliedCoupon={activeCoupon}
+            onApplyCoupon={updateCoupon}
+            onRemoveCoupon={() => updateCoupon(null)}
+          />
         </div>
 
         <div className="p-7 sm:p-8 bg-slate-900 text-white rounded-[2.5rem] shadow-xl shadow-cyan-950/20 flex flex-col justify-between relative overflow-hidden">
@@ -1016,6 +1108,20 @@ export default function Step4Summary({
                 <span>Total Extras</span>
                 <span className="font-bold text-white">${toMoney(precioExtras)}</span>
               </div>
+              {descuentoCupon > 0 && (
+                <>
+                  <div className="flex justify-between items-center text-sm text-slate-300 pt-2 border-t border-white/10">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-slate-300 line-through">
+                      ${toMoney(subtotalInversion)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm text-emerald-400">
+                    <span className="font-bold">Cupón ({cuponCodigoAplicado})</span>
+                    <span className="font-black">-${toMoney(descuentoCupon)}</span>
+                  </div>
+                </>
+              )}
               <div className="pt-4 border-t border-white/10 mt-4 space-y-3">
                 <span className="text-[10px] font-black uppercase tracking-widest text-[#24d4da] block mb-1">
                   Inversión Total Estimada
@@ -1301,6 +1407,18 @@ export default function Step4Summary({
                         <span className="font-semibold">${toMoney(me.priceOverride ?? me.extra?.basePrice)}</span>
                       </div>
                     ))}
+                  </div>
+                )}
+                {descuentoCupon > 0 && (
+                  <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                    <div className="flex justify-between text-xs text-slate-500">
+                      <span>Subtotal</span>
+                      <span>${toMoney(subtotalConfirmado)} MXN</span>
+                    </div>
+                    <div className="flex justify-between text-xs font-bold text-emerald-600">
+                      <span>Cupón ({cuponCodigoAplicado})</span>
+                      <span>-${toMoney(descuentoCupon)} MXN</span>
+                    </div>
                   </div>
                 )}
                 <div className="pt-3 border-t-2 border-slate-200 flex justify-between items-center font-black text-slate-950 text-base">

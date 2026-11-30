@@ -54,6 +54,7 @@ const PaquetesAdmin = lazy(() => import("./administrador/pages/PaquetesAdmin"));
 const ExtrasAdmin = lazy(() => import("./administrador/pages/ExtrasAdmin"));
 const DetalleModeloAdmin = lazy(() => import("./administrador/pages/DetalleModeloAdmin"));
 const ChatbotAdmin = lazy(() => import("./administrador/pages/ChatbotAdmin"));
+const CuponesAdmin = lazy(() => import("./administrador/pages/CuponesAdmin"));
 
 // Fallback de carga simple
 const PageLoader = () => (
@@ -129,6 +130,7 @@ function AppContent() {
               <Route path="configurador/model/:slug" element={<DetalleModeloAdmin />} />
               <Route path="extras" element={<ExtrasAdmin />} />
               <Route path="paquetes" element={<PaquetesAdmin />} />
+              <Route path="cupones" element={<CuponesAdmin />} />
               <Route path="reportes" element={<ReportesAdmin />} />
               <Route path="clientes" element={<ClientesAdmin />} />
               <Route path="chatbot" element={<ChatbotAdmin />} />

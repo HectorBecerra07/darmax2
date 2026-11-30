@@ -1,6 +1,11 @@
 // server/index.js
+import fs from "fs";
 import dotenv from "dotenv";
-dotenv.config({ path: "./server/.env" }); // 👈 MUY IMPORTANTE
+
+dotenv.config({ path: "./.env" });
+if (fs.existsSync("./server/.env")) {
+  dotenv.config({ path: "./server/.env", override: true });
+}
 
 import app from "./app.js";
 

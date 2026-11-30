@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { MODEL_SPECS } from "../utils/modelSpecs";
 import { useUser } from "../context/UserContext";
 import { optimizeCloudinaryUrl } from "../utils/cloudinary";
+import CouponApplierCard, { computeLocalCouponDiscount } from "./CouponApplierCard";
 import {
   DocumentTextIcon,
   CheckBadgeIcon,
@@ -79,8 +80,13 @@ export default function BundleSummaryStep({
   bundleBasePrice,
   onBack,
   onEditStep,
+  appliedCoupon: controlledCoupon,
+  onCouponChange,
 }) {
   const { user, token } = useUser();
+  const [internalCoupon, setInternalCoupon] = useState(null);
+  const activeCoupon = controlledCoupon !== undefined ? controlledCoupon : internalCoupon;
+  const updateCoupon = onCouponChange || setInternalCoupon;
 
   const [cliente, setCliente] = useState({
     nombre: "",
@@ -154,7 +160,44 @@ export default function BundleSummaryStep({
     }, 0);
   }, [allExtrasList]);
 
-  const precioTotalFinal = bundleBasePrice + totalExtrasPrice;
+  const subtotalFinal = Math.max(0, Number(bundleBasePrice) || 0) + totalExtrasPrice;
+  const { descuento: localDescuento } = activeCoupon?.cupon
+    ? computeLocalCouponDiscount(activeCoupon.cupon, subtotalFinal)
+    : { descuento: 0 };
+  const descuentoCupon =
+    cotizacionResult?.descuento != null ? Number(cotizacionResult.descuento) : localDescuento;
+  const cuponCodigoAplicado =
+    cotizacionResult?.cuponCodigo !== undefined
+      ? cotizacionResult.cuponCodigo
+      : activeCoupon?.cupon?.codigo || null;
+  const precioTotalFinal =
+    cotizacionResult?.total != null
+      ? Number(cotizacionResult.total)
+      : Math.max(0, subtotalFinal - localDescuento);
+
+  const bundleMeta = useMemo(
+    () => ({
+      bundleId,
+      bundleNombre: bundleNameReadable,
+      aguaSlug: bundleConfig?.vendingAgua?.slug || null,
+      limpiezaSlug: bundleConfig?.vendingLimpieza?.slug || null,
+      mostradorSlug: bundleConfig?.mostrador?.slug || null,
+    }),
+    [bundleId, bundleNameReadable, bundleConfig]
+  );
+
+  const couponPricingPayload = useMemo(
+    () => ({
+      bundleMeta,
+      extrasSeleccionados: allExtrasList.map((me) => ({
+        modelExtraId: String(me.id || ""),
+        extraId: String(me.extra?.id || me.extraId || ""),
+        modelSlug: bundleConfig?.[me.modelType]?.slug || null,
+        modelType: me.modelType || null,
+      })),
+    }),
+    [bundleMeta, allExtrasList, bundleConfig]
+  );
 
   const regalosPaquete = [
     "Materiales de instalación en PVC cédula 40 (hasta 10 metros incluidos).",
@@ -202,15 +245,20 @@ export default function BundleSummaryStep({
         },
         costos: {
           modeloNombre: bundleNameReadable,
-          modelo: Number(bundleBasePrice),
         },
+        bundleMeta,
         extrasSeleccionados: allExtrasList.map((me) => ({
-          id: String(me.extra?.id || me.id || ""),
+          modelExtraId: String(me.id || ""),
+          extraId: String(me.extra?.id || me.extraId || ""),
+          modelSlug: bundleConfig?.[me.modelType]?.slug || null,
+          modelType: me.modelType || "Paquete",
+          id: String(me.id || me.extra?.id || ""),
           name: `${me.extra?.name || me.name || "Extra"} (${me.modelType || "Paquete"})`,
-          basePrice: Number(me.priceOverride ?? me.extra?.basePrice ?? 0),
         })),
         diasValidez: 7,
         nombreAsesor: "Configurador de Paquetes Web",
+        cuponCodigo: cuponCodigoAplicado,
+        contexto: "PAQUETES",
       };
 
       const headers = { "Content-Type": "application/json" };
@@ -230,6 +278,12 @@ export default function BundleSummaryStep({
         setQuotaError(msg);
         toast.error("Límite mensual alcanzado.");
         return;
+      }
+
+      // Nunca usar fallback externo ante errores de validación o cupón inválido (4xx)
+      if (response.status >= 400 && response.status < 500) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || "Verifica los datos o el cupón aplicado.");
       }
 
       let data;
@@ -284,6 +338,12 @@ export default function BundleSummaryStep({
         return `- ${nombre}: $${toMoney(precio)} MXN`;
       });
       bloques.push(`Extras Adicionales:\n${lineas.join("\n")}`);
+    }
+
+    if (descuentoCupon > 0) {
+      bloques.push(
+        `Subtotal: $${toMoney(subtotalFinal)} MXN\nCupón aplicado (${cuponCodigoAplicado}): -$${toMoney(descuentoCupon)} MXN`
+      );
     }
 
     bloques.push(`💰 Inversión Total Estimada: $${toMoney(precioTotalFinal)} MXN`);
@@ -448,6 +508,16 @@ export default function BundleSummaryStep({
       y += 6;
       doc.text("Total Extras Adicionales:", M, y);
       doc.text(`$${toMoney(totalExtrasPrice)} MXN`, pageW - M, y, { align: "right" });
+      if (descuentoCupon > 0) {
+        y += 6;
+        doc.text("Subtotal del Paquete:", M, y);
+        doc.text(`$${toMoney(subtotalFinal)} MXN`, pageW - M, y, { align: "right" });
+        y += 6;
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor("#059669");
+        doc.text(`Cupón (${cuponCodigoAplicado || "Descuento"}):`, M, y);
+        doc.text(`-$${toMoney(descuentoCupon)} MXN`, pageW - M, y, { align: "right" });
+      }
       y += 8;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
@@ -649,20 +719,31 @@ export default function BundleSummaryStep({
 
       {/* Resumen de Inversión y Acciones Inmediatas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 p-6 sm:p-7 bg-white border border-slate-100 rounded-[2.5rem] shadow-lg shadow-slate-200/50 space-y-4">
-          <h3 className="font-black text-slate-900 tracking-tight uppercase text-xs">
-            Desglose Financiero del Paquete
-          </h3>
-          <div className="space-y-3">
-            <div className="flex justify-between items-center p-3.5 bg-slate-50 rounded-2xl">
-              <span className="text-sm font-bold text-slate-700">Precio Base del Paquete (con descuento combo)</span>
-              <span className="text-sm font-black text-slate-900">${toMoney(bundleBasePrice)} MXN</span>
-            </div>
-            <div className="flex justify-between items-center p-3.5 bg-slate-50 rounded-2xl">
-              <span className="text-sm font-bold text-slate-700">Total Extras Adicionales ({allExtrasList.length})</span>
-              <span className="text-sm font-black text-slate-900">${toMoney(totalExtrasPrice)} MXN</span>
+        <div className="md:col-span-2 space-y-5">
+          <div className="p-6 sm:p-7 bg-white border border-slate-100 rounded-[2.5rem] shadow-lg shadow-slate-200/50 space-y-4">
+            <h3 className="font-black text-slate-900 tracking-tight uppercase text-xs">
+              Desglose Financiero del Paquete
+            </h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center p-3.5 bg-slate-50 rounded-2xl">
+                <span className="text-sm font-bold text-slate-700">Precio Base del Paquete (con descuento combo)</span>
+                <span className="text-sm font-black text-slate-900">${toMoney(bundleBasePrice)} MXN</span>
+              </div>
+              <div className="flex justify-between items-center p-3.5 bg-slate-50 rounded-2xl">
+                <span className="text-sm font-bold text-slate-700">Total Extras Adicionales ({allExtrasList.length})</span>
+                <span className="text-sm font-black text-slate-900">${toMoney(totalExtrasPrice)} MXN</span>
+              </div>
             </div>
           </div>
+
+          <CouponApplierCard
+            subtotal={subtotalFinal}
+            contexto="PAQUETES"
+            pricingPayload={couponPricingPayload}
+            appliedCoupon={activeCoupon}
+            onApplyCoupon={updateCoupon}
+            onRemoveCoupon={() => updateCoupon(null)}
+          />
         </div>
 
         <div className="p-7 sm:p-8 bg-slate-900 text-white rounded-[2.5rem] shadow-xl shadow-cyan-950/20 flex flex-col justify-between relative overflow-hidden">
@@ -671,6 +752,18 @@ export default function BundleSummaryStep({
             <h3 className="font-black text-xs uppercase tracking-[0.25em] text-[#24d4da]">
               Inversión Total
             </h3>
+            {descuentoCupon > 0 && (
+              <div className="space-y-1.5 text-xs border-b border-white/10 pb-3">
+                <div className="flex justify-between text-slate-300">
+                  <span>Subtotal</span>
+                  <span className="line-through">${toMoney(subtotalFinal)} MXN</span>
+                </div>
+                <div className="flex justify-between text-emerald-400 font-bold">
+                  <span>Cupón ({cuponCodigoAplicado})</span>
+                  <span>-${toMoney(descuentoCupon)} MXN</span>
+                </div>
+              </div>
+            )}
             <p className="text-4xl font-black tracking-tighter text-white">${toMoney(precioTotalFinal)}</p>
             <span className="text-[10px] text-slate-400 font-medium block">
               *Fletes y viáticos a cotizar según tu ubicación
@@ -842,6 +935,11 @@ export default function BundleSummaryStep({
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
                 Inversión Total
               </span>
+              {descuentoCupon > 0 && (
+                <span className="text-xs font-bold text-emerald-600 block mb-0.5">
+                  Cupón {cuponCodigoAplicado}: -${toMoney(descuentoCupon)} MXN
+                </span>
+              )}
               <p className="text-2xl sm:text-3xl font-black text-[#168387] tracking-tight">
                 ${toMoney(precioTotalFinal)} MXN
               </p>

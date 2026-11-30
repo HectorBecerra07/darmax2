@@ -8,6 +8,9 @@ export const getCotizacionEmailTemplate = ({
   modeloNombre = "Equipo Darmax",
   precioModelo = 0,
   precioExtras = 0,
+  subtotal = null,
+  descuento = 0,
+  cuponCodigo = null,
   total = 0,
   extras = [],
   telefono = "",
@@ -26,6 +29,25 @@ export const getCotizacionEmailTemplate = ({
     });
 
   const extrasList = Array.isArray(extras) ? extras : [];
+  const numericDiscount = Math.max(0, Number(descuento) || 0);
+  const resolvedSubtotal =
+    subtotal != null ? Number(subtotal) : Number(precioModelo || 0) + Number(precioExtras || 0);
+
+  const discountHtml =
+    numericDiscount > 0
+      ? `
+        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:10px;">
+          <tr>
+            <td style="font-size:13px;color:#475569;padding:3px 0;">Subtotal</td>
+            <td align="right" style="font-size:13px;font-weight:700;color:#334155;padding:3px 0;">$${toMoney(resolvedSubtotal)} MXN</td>
+          </tr>
+          <tr>
+            <td style="font-size:13px;font-weight:700;color:#059669;padding:3px 0;">Descuento (${cuponCodigo || "Cupón"})</td>
+            <td align="right" style="font-size:13px;font-weight:800;color:#059669;padding:3px 0;">-$${toMoney(numericDiscount)} MXN</td>
+          </tr>
+        </table>`
+      : "";
+
   const extrasHtml =
     extrasList.length > 0
       ? `
@@ -149,6 +171,8 @@ export const getCotizacionEmailTemplate = ({
                 </tr>
 
                 ${extrasHtml}
+
+                ${discountHtml}
 
                 <tr>
                   <td colspan="2" style="border-top:2px solid #cbd5e1;padding-top:14px;margin-top:8px;">

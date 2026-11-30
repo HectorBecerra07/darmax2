@@ -19,6 +19,7 @@ import blogRoutes from "./routes/blog.js";
 import cotizacionesRoutes from "./routes/cotizaciones.js";
 import externalRoutes from "./routes/external.js";
 import waitlistRoutes from "./routes/waitlist.js";
+import cuponesRoutes from "./routes/cupones.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -71,6 +72,7 @@ app.use("/api/orders", ordersRouter);
 app.use("/api/cotizaciones", cotizacionesRoutes);
 app.use("/api/external", externalRoutes);
 app.use("/api/waitlist", waitlistRoutes);
+app.use("/api/cupones", cuponesRoutes);
 
 app.get("/", (req, res) => {
   res.send("API funcionando 🚀");

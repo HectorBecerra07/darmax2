@@ -126,6 +126,11 @@ model Pedido {
   estadoEnvio  String?
   codigoPostal String?
 
+  // Descuentos y cupón aplicado (opcional)
+  subtotal    Float?
+  descuento   Float   @default(0)
+  cuponCodigo String?
+
   // Relación con User (opcional, para pedidos de invitados)
   userId Int?
   user   User? @relation(fields: [userId], references: [id])
@@ -368,6 +373,35 @@ model Meeting {
   @@map("Meeting")
 }
 
+// --- MODELO DE CUPONES Y DESCUENTOS ---
+
+enum TipoDescuentoCupon {
+  PORCENTAJE
+  MONTO_FIJO
+}
+
+model Cupon {
+  id              String             @id @default(cuid())
+  codigo          String             @unique
+  descripcion     String?
+  tipo            TipoDescuentoCupon @default(PORCENTAJE)
+  valor           Float              // Porcentaje (ej. 15) o cantidad fija MXN (ej. 2500)
+  montoMinimo     Float              @default(0) // Inversión mínima requerida
+  descuentoMaximo Float?             // Tope máximo en MXN cuando tipo = PORCENTAJE
+  aplicaEn        String             @default("TODOS") // TODOS, CONFIGURADOR, PAQUETES
+  usosMaximos     Int?               // Límite total de usos (null = ilimitado)
+  usosActuales    Int                @default(0)
+  fechaInicio     DateTime?
+  fechaExpiracion DateTime?
+  activo          Boolean            @default(true)
+  cotizaciones    Cotizacion[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([codigo])
+  @@index([activo])
+}
+
 // --- MODELO DE COTIZACIONES ---
 
 model Cotizacion {
@@ -385,9 +419,16 @@ model Cotizacion {
   modeloNombre    String
   precioModelo    Float
   precioExtras    Float    @default(0)
+  subtotal        Float?
+  descuento       Float    @default(0)
   total           Float
   diasValidez     Int      @default(7)
   extras          Json?    // Lista de extras seleccionados
+
+  // Cupón aplicado (opcional)
+  cuponCodigo     String?
+  cuponId         String?
+  cupon           Cupon?   @relation(fields: [cuponId], references: [id], onDelete: SetNull)
 
   // Enlaces y estado
   publicUrl       String?  @db.Text
@@ -405,5 +446,6 @@ model Cotizacion {
   @@index([telefono])
   @@index([folio])
   @@index([createdAt])
+  @@index([cuponId])
 }
 

@@ -178,6 +178,7 @@ export default function BundleWizard() {
     mostrador: null,
     vendingLimpieza: null,
   });
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
 
   // Cargar modelos y precios dinámicos
   useEffect(() => {
@@ -526,6 +527,8 @@ export default function BundleWizard() {
                 bundleBasePrice={calculatedBundleBasePrice}
                 onBack={prevStep}
                 onEditStep={(stepIdx) => setStep(stepIdx)}
+                appliedCoupon={appliedCoupon}
+                onCouponChange={setAppliedCoupon}
               />
             )}
           </motion.div>

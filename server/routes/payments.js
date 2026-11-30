@@ -1,10 +1,13 @@
 // server/routes/payments.js
+import fs from "fs";
 import express from "express";
 import Stripe from "stripe";
 import dotenv from "dotenv";
 
-// ⚠️ Cargar el .env correcto (el que está dentro de /server)
-dotenv.config({ path: "./server/.env" });
+dotenv.config({ path: "./.env" });
+if (fs.existsSync("./server/.env")) {
+  dotenv.config({ path: "./server/.env", override: true });
+}
 
 const router = express.Router();
 

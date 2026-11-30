@@ -4,6 +4,8 @@ import prisma from "../prisma.js";
 import authMiddleware from "../middleware/auth.js";
 import { sendEmail } from "../utils/mailer.js";
 import { getCotizacionEmailTemplate } from "../utils/templates/cotizacionEmailTemplate.js";
+import { validateAndCalculateCoupon } from "../utils/cuponUtils.js";
+import { resolveServerCotizacionPricing } from "../utils/cotizacionPricing.js";
 
 const router = express.Router();
 const EXTERNAL_COTIZACIONES_URL =
@@ -160,6 +162,9 @@ router.post("/", async (req, res) => {
       extrasSeleccionados = [],
       diasValidez = 7,
       nombreAsesor = "Configurador Web",
+      cuponCodigo = null,
+      contexto = "CONFIGURADOR",
+      bundleMeta = null,
     } = req.body;
 
     if (!cliente || !cliente.nombre || !cliente.telefono || !cliente.correo || !cliente.cp) {
@@ -169,10 +174,10 @@ router.post("/", async (req, res) => {
       });
     }
 
-    if (!costos || !costos.modeloNombre) {
+    if (!bundleMeta && !costos?.modelId && !costos?.modelSlug) {
       return res.status(400).json({
         success: false,
-        message: "Faltan datos del modelo a cotizar.",
+        message: "Faltan datos válidos del modelo o paquete a cotizar.",
       });
     }
 
@@ -207,7 +212,48 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // 2. Enviar peticion al sistema de gestion de ventas
+    // 2. Recalcular precios autoritativos desde la base de datos (ignorar precios enviados por cliente)
+    const {
+      modeloNombre,
+      precioModelo,
+      precioExtras,
+      subtotal,
+      resolvedExtras,
+    } = await resolveServerCotizacionPricing({
+      prismaClient: prisma,
+      contexto,
+      costos,
+      extrasSeleccionados,
+      bundleMeta,
+    });
+
+    let appliedCupon = null;
+    let descuento = 0;
+    let totalFinal = subtotal;
+
+    if (typeof cuponCodigo === "string" && cuponCodigo.trim()) {
+      const couponCheck = await validateAndCalculateCoupon({
+        prismaClient: prisma,
+        codigo: cuponCodigo,
+        subtotal,
+        contexto,
+      });
+
+      if (!couponCheck.valid || couponCheck.descuento <= 0) {
+        return res.status(couponCheck.status || 400).json({
+          success: false,
+          message:
+            couponCheck.message ||
+            "El cupón ingresado no aplica descuento para esta cotización.",
+        });
+      }
+
+      appliedCupon = couponCheck.cupon;
+      descuento = couponCheck.descuento;
+      totalFinal = couponCheck.totalFinal;
+    }
+
+    // 3. Enviar peticion al sistema de gestion de ventas con totales autoritativos del servidor
     const externalPayload = {
       cliente: {
         nombre: cliente.nombre.trim(),
@@ -216,14 +262,14 @@ router.post("/", async (req, res) => {
         cp: cliente.cp.trim(),
       },
       costos: {
-        modeloNombre: costos.modeloNombre,
-        modelo: Number(costos.modelo) || 0,
+        modeloNombre,
+        modelo: precioModelo,
+        subtotal,
+        descuento,
+        total: totalFinal,
+        cuponCodigo: appliedCupon ? appliedCupon.codigo : null,
       },
-      extrasSeleccionados: (extrasSeleccionados || []).map((e) => ({
-        id: String(e.id || e.extra?.id || ""),
-        name: String(e.name || e.extra?.name || "Componente extra"),
-        basePrice: Number(e.basePrice ?? e.priceOverride ?? e.extra?.basePrice ?? 0),
-      })),
+      extrasSeleccionados: resolvedExtras,
       diasValidez: Number(diasValidez) || 7,
       nombreAsesor,
     };
@@ -261,33 +307,57 @@ router.post("/", async (req, res) => {
         ? externalData.publicUrl
         : `https://ventas-darmax-gestion.vercel.app/cotizacion/${folioAsignado}`;
 
-    // 3. Calcular totales y guardar cotizacion en la base de datos PostgreSQL
-    const precioModelo = Number(costos.modelo) || 0;
-    const precioExtras = (extrasSeleccionados || []).reduce(
-      (acc, curr) =>
-        acc + Number(curr.basePrice ?? curr.priceOverride ?? curr.extra?.basePrice ?? 0),
-      0
-    );
-    const total = precioModelo + precioExtras;
+    // 4. Guardar cotizacion y consumir cupón de forma atómica en PostgreSQL
+    const nuevaCotizacion = await prisma.$transaction(async (tx) => {
+      if (appliedCupon) {
+        if (appliedCupon.usosMaximos != null) {
+          const updated = await tx.cupon.updateMany({
+            where: {
+              id: appliedCupon.id,
+              activo: true,
+              usosActuales: { lt: appliedCupon.usosMaximos },
+            },
+            data: { usosActuales: { increment: 1 } },
+          });
 
-    const nuevaCotizacion = await prisma.cotizacion.create({
-      data: {
-        folio: folioAsignado,
-        externalId: externalData?.id ? String(externalData.id) : null,
-        nombreCliente: cliente.nombre.trim(),
-        telefono: cliente.telefono.trim(),
-        correo: cliente.correo.trim().toLowerCase(),
-        cp: cliente.cp.trim(),
-        modeloNombre: costos.modeloNombre,
-        precioModelo,
-        precioExtras,
-        total,
-        diasValidez: Number(diasValidez) || 7,
-        extras: extrasSeleccionados,
-        publicUrl: publicUrlAsignada,
-        estado: "Activa",
-        userId: resolvedUserId || null,
-      },
+          if (updated.count === 0) {
+            const err = new Error(
+              `El cupón "${appliedCupon.codigo}" acaba de agotar su límite de usos.`
+            );
+            err.statusCode = 400;
+            throw err;
+          }
+        } else {
+          await tx.cupon.update({
+            where: { id: appliedCupon.id },
+            data: { usosActuales: { increment: 1 } },
+          });
+        }
+      }
+
+      return tx.cotizacion.create({
+        data: {
+          folio: folioAsignado,
+          externalId: externalData?.id ? String(externalData.id) : null,
+          nombreCliente: cliente.nombre.trim(),
+          telefono: cliente.telefono.trim(),
+          correo: cliente.correo.trim().toLowerCase(),
+          cp: cliente.cp.trim(),
+          modeloNombre,
+          precioModelo,
+          precioExtras,
+          subtotal,
+          descuento,
+          total: totalFinal,
+          cuponCodigo: appliedCupon ? appliedCupon.codigo : null,
+          cuponId: appliedCupon ? appliedCupon.id : null,
+          diasValidez: Number(diasValidez) || 7,
+          extras: resolvedExtras,
+          publicUrl: publicUrlAsignada,
+          estado: "Activa",
+          userId: resolvedUserId || null,
+        },
+      });
     });
 
     // Enviar correo al cliente con la informacion de su cotizacion
@@ -299,8 +369,11 @@ router.post("/", async (req, res) => {
           modeloNombre: nuevaCotizacion.modeloNombre,
           precioModelo: nuevaCotizacion.precioModelo,
           precioExtras: nuevaCotizacion.precioExtras,
+          subtotal: nuevaCotizacion.subtotal,
+          descuento: nuevaCotizacion.descuento,
+          cuponCodigo: nuevaCotizacion.cuponCodigo,
           total: nuevaCotizacion.total,
-          extras: extrasSeleccionados,
+          extras: resolvedExtras,
           telefono: nuevaCotizacion.telefono,
           cp: nuevaCotizacion.cp,
           diasValidez: nuevaCotizacion.diasValidez,
@@ -325,6 +398,10 @@ router.post("/", async (req, res) => {
       folio: nuevaCotizacion.folio,
       publicUrl: nuevaCotizacion.publicUrl,
       cotizacionId: nuevaCotizacion.id,
+      subtotal: nuevaCotizacion.subtotal,
+      descuento: nuevaCotizacion.descuento,
+      cuponCodigo: nuevaCotizacion.cuponCodigo,
+      total: nuevaCotizacion.total,
       limiteMensual: LIMITE_COTIZACIONES_MENSUALES,
       usadasEsteMes: nuevasUsadas,
       restantesEsteMes: nuevasRestantes,
@@ -332,9 +409,12 @@ router.post("/", async (req, res) => {
     });
   } catch (error) {
     console.error("Error en POST /api/cotizaciones:", error);
-    res.status(500).json({
+    const status = error.statusCode || 500;
+    res.status(status).json({
       success: false,
-      message: "Error interno del servidor al procesar la cotización.",
+      message: error.statusCode
+        ? error.message
+        : "Error interno del servidor al procesar la cotización.",
       error: error.message,
     });
   }
