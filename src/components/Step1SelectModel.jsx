@@ -527,17 +527,22 @@ export default function Step1SelectModel({
   const isVending = (categoryId === "Vending" || vendingType === VendingTypeEnum.TOUCH || vendingType === VendingTypeEnum.TRADICIONAL) && !isCleaningCategory;
 
   useEffect(() => {
-    if (isVending) {
-      try {
-        const seen = localStorage.getItem("darmax_ppm_modal_seen");
-        if (!seen) {
+    if (!isVending || hidePpmNotice) return;
+    let timer = null;
+    try {
+      const seen = localStorage.getItem("darmax_ppm_modal_seen");
+      if (!seen) {
+        timer = setTimeout(() => {
           setShowPpmModal(true);
-        }
-      } catch (e) {
-        console.error("Error al leer localStorage:", e);
+        }, 250);
       }
+    } catch (e) {
+      console.error("Error al leer localStorage:", e);
     }
-  }, [isVending]);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [isVending, hidePpmNotice]);
 
   const handleClosePpmModal = () => {
     try {

@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   ShoppingBagIcon,
   Bars3Icon,
   UserIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import gsap from "gsap";
+import { Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import { useCarrito } from "../context/CarritoContext";
 import { useUser } from "../context/UserContext";
 import { useSettings } from "../context/SettingsContext";
@@ -22,6 +22,138 @@ const PATH_THEMES = {
   "/tridente-info": { accent: "#4d79bf", bg: "bg-[#4d79bf]/10", hover: "bg-[#4d79bf]/5" },
   "/megalodon-info": { accent: "#2f7384", bg: "bg-[#2f7384]/10", hover: "bg-[#2f7384]/5" },
 };
+
+/* --- Enlace con efecto serpiente: línea inferior que se extiende y forma la píldora --- */
+function SnakePillLink({
+  link,
+  isActive,
+  activeBgClass,
+  activeTextClass,
+  hoverFillClass,
+  strokeStart,
+  strokeEnd,
+  accentStyle,
+  currentTheme,
+}) {
+  const linkRef = useRef(null);
+  const [isHovered, setIsHovered] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const gradId = useId();
+
+  const measure = () => {
+    const el = linkRef.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+  };
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [link.text]);
+
+  useEffect(() => {
+    setIsHovered(false);
+  }, [isActive]);
+
+  const pad = 1;
+  const x0 = pad;
+  const x1 = Math.max(size.w - pad, x0 + 2);
+  const y0 = pad;
+  const y1 = Math.max(size.h - pad, y0 + 2);
+  const r = Math.min((y1 - y0) / 2, (x1 - x0) / 2);
+  const xLeft = x0 + r;
+  const xRight = x1 - r;
+  const cx = (x0 + x1) / 2;
+
+  // Dos mitades simétricas: nacen en el centro inferior (como la línea anterior),
+  // se extienden hacia ambos extremos, rodean las puntas y cierran la cápsula arriba.
+  const rightSnakePath = `M ${cx} ${y1} L ${xRight} ${y1} A ${r} ${r} 0 0 0 ${xRight} ${y0} L ${cx} ${y0}`;
+  const leftSnakePath = `M ${cx} ${y1} L ${xLeft} ${y1} A ${r} ${r} 0 0 1 ${xLeft} ${y0} L ${cx} ${y0}`;
+  const showSnake = !isActive && size.w > 0 && size.h > 0;
+
+  return (
+    <Link
+      ref={linkRef}
+      to={link.href}
+      onMouseEnter={() => {
+        measure();
+        setIsHovered(true);
+      }}
+      onMouseLeave={() => setIsHovered(false)}
+      className={`px-4 lg:px-5 py-2 rounded-full font-bold transition-all duration-300 text-[10.5px] lg:text-[11px] tracking-[0.16em] uppercase whitespace-nowrap relative ${
+        isActive ? `${activeBgClass} opacity-100` : "opacity-70 hover:opacity-100"
+      }`}
+      style={isActive && currentTheme ? accentStyle : {}}
+    >
+      {showSnake && (
+        <>
+          {/* Relleno suave que aparece conforme la línea cierra la píldora */}
+          <motion.span
+            aria-hidden="true"
+            initial={false}
+            animate={{ opacity: isHovered ? 1 : 0 }}
+            transition={{ duration: 0.25, delay: isHovered ? 0.16 : 0, ease: "easeOut" }}
+            className={`pointer-events-none absolute inset-0 rounded-full ${hoverFillClass}`}
+          />
+          {/* Trazo serpiente que nace en la línea inferior y envuelve la cápsula */}
+          <svg
+            aria-hidden="true"
+            width={size.w}
+            height={size.h}
+            viewBox={`0 0 ${size.w} ${size.h}`}
+            className="pointer-events-none absolute inset-0 overflow-visible"
+          >
+            <defs>
+              <linearGradient
+                id={gradId}
+                gradientUnits="userSpaceOnUse"
+                x1="0"
+                y1="0"
+                x2={size.w}
+                y2="0"
+              >
+                <stop offset="0%" stopColor={strokeStart} />
+                <stop offset="100%" stopColor={strokeEnd} />
+              </linearGradient>
+            </defs>
+            {[leftSnakePath, rightSnakePath].map((d, idx) => (
+              <motion.path
+                key={idx}
+                d={d}
+                fill="none"
+                stroke={`url(#${gradId})`}
+                strokeWidth={1.65}
+                strokeLinecap="round"
+                initial={false}
+                animate={{
+                  pathLength: isHovered ? 1 : 0,
+                  opacity: isHovered ? 0.8 : 0,
+                }}
+                transition={{
+                  pathLength: {
+                    duration: isHovered ? 0.44 : 0.26,
+                    ease: [0.22, 1, 0.36, 1],
+                  },
+                  opacity: {
+                    duration: isHovered ? 0.12 : 0.2,
+                    delay: isHovered ? 0 : 0.08,
+                  },
+                }}
+              />
+            ))}
+          </svg>
+        </>
+      )}
+
+      <span className={`relative z-10 ${isActive && !currentTheme ? activeTextClass : ""}`}>
+        {link.text}
+      </span>
+    </Link>
+  );
+}
 
 export default function NavBar() {
   const [navOpen, setNavOpen] = useState(false);
@@ -39,24 +171,6 @@ export default function NavBar() {
 
   // Determinar tema actual basado en la ruta
   const currentTheme = PATH_THEMES[location.pathname] || null;
-
-  // Animación de entrada GSAP optimizada
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".nav-link-item", 
-        { y: -10, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.5,
-          stagger: 0.05,
-          ease: "back.out(1.7)",
-          clearProps: "all"
-        }
-      );
-    });
-    return () => ctx.revert();
-  }, [location.pathname]);
 
   const isHome = location.pathname === "/";
 
@@ -119,17 +233,26 @@ export default function NavBar() {
   let accentStyle = { color: isDarkTheme ? "#24d4da" : "#168387" };
   let activeBgClass = "bg-gradient-to-r from-[#288EB9]/15 to-[#1DB3BA]/15 border border-[#288EB9]/25 shadow-sm";
   let activeTextClass = "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] bg-clip-text text-transparent";
+  let hoverFillClass = "bg-gradient-to-r from-[#288EB9]/12 to-[#1DB3BA]/12";
+  let strokeStart = "#288EB9";
+  let strokeEnd = "#1DB3BA";
   let hoverLineColor = "#288EB9";
 
   if (currentTheme) {
     accentStyle = { color: currentTheme.accent };
     activeBgClass = currentTheme.bg;
     activeTextClass = "";
+    hoverFillClass = currentTheme.bg;
+    strokeStart = currentTheme.accent;
+    strokeEnd = currentTheme.accent;
     hoverLineColor = currentTheme.accent;
   } else if (isClean) {
     accentStyle = { color: "#53c406" };
     activeBgClass = "bg-gradient-to-r from-[#53c406]/15 via-[#5bc809]/15 to-[#90e119]/15 border border-[#53c406]/25 shadow-sm";
     activeTextClass = "bg-gradient-to-r from-[#53c406] via-[#5bc809] to-[#90e119] bg-clip-text text-transparent";
+    hoverFillClass = "bg-gradient-to-r from-[#53c406]/12 via-[#5bc809]/12 to-[#90e119]/12";
+    strokeStart = "#53c406";
+    strokeEnd = "#90e119";
     hoverLineColor = "#53c406";
   }
 
@@ -168,24 +291,18 @@ export default function NavBar() {
             {navLinks.map((link) => {
               const isActive = link.href === "/" ? location.pathname === "/" : location.pathname.startsWith(link.href);
               return (
-                <Link
+                <SnakePillLink
                   key={link.href}
-                  to={link.href}
-                  className={`nav-link-item px-4 lg:px-5 py-2 rounded-full font-bold transition-all duration-500 text-[10.5px] lg:text-[11px] tracking-[0.16em] uppercase whitespace-nowrap relative group ${
-                    isActive ? activeBgClass : `hover:opacity-100 opacity-70`
-                  }`}
-                  style={isActive && currentTheme ? accentStyle : {}}
-                >
-                  <span className={isActive && !currentTheme ? activeTextClass : ""}>
-                    {link.text}
-                  </span>
-                  {!isActive && (
-                    <span 
-                      className="absolute bottom-1 left-1/2 -translate-x-1/2 w-0 h-[2px] transition-all duration-500 group-hover:w-1/2 opacity-50" 
-                      style={{ backgroundColor: hoverLineColor }}
-                    />
-                  )}
-                </Link>
+                  link={link}
+                  isActive={isActive}
+                  activeBgClass={activeBgClass}
+                  activeTextClass={activeTextClass}
+                  hoverFillClass={hoverFillClass}
+                  strokeStart={strokeStart}
+                  strokeEnd={strokeEnd}
+                  accentStyle={accentStyle}
+                  currentTheme={currentTheme}
+                />
               );
             })}
           </div>
