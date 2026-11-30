@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRightIcon,
+  BellAlertIcon,
   CheckCircleIcon,
   EnvelopeIcon,
   SparklesIcon,
@@ -18,12 +19,13 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
   const { brandingMode } = useSettings();
   const isClean = brandingMode === "clean";
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState(null); // "register" | "confirmClose" | null
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [registeredEmail, setRegisteredEmail] = useState("");
+  const isModalOpen = modalMode !== null;
 
   const bgGradient = isClean
     ? "from-slate-950 via-[#1c3810] to-slate-950"
@@ -51,7 +53,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
     if (!isModalOpen) return undefined;
 
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") setIsModalOpen(false);
+      if (e.key === "Escape") setModalMode(null);
     };
 
     const previousOverflow = document.body.style.overflow;
@@ -67,12 +69,25 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
   const openModal = () => {
     setErrorMsg("");
     setSuccessMsg("");
-    setIsModalOpen(true);
+    setModalMode("register");
+  };
+
+  const handleRequestCloseRibbon = () => {
+    if (registeredEmail) {
+      onClose?.();
+      return;
+    }
+    setModalMode("confirmClose");
+  };
+
+  const handleConfirmDismiss = () => {
+    setModalMode(null);
+    onClose?.();
   };
 
   const closeModal = () => {
     if (isSubmitting) return;
-    setIsModalOpen(false);
+    setModalMode(null);
   };
 
   const handleSubmit = async (e) => {
@@ -143,12 +158,49 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                     onClick={closeModal}
                     disabled={isSubmitting}
                     aria-label="Cerrar ventana"
-                    className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                    className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                   >
-                    <XMarkIcon className="w-5 h-5" />
+                    <XMarkIcon className="w-4 h-4 stroke-[2.2]" />
                   </button>
 
-                  {successMsg ? (
+                  {modalMode === "confirmClose" ? (
+                    <div className="text-center py-1">
+                      <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border ${modalBadgeClasses}`}>
+                        <BellAlertIcon className="w-7 h-7" />
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-bold uppercase tracking-[0.16em] mb-3 ${modalBadgeClasses}`}
+                      >
+                        ¡No te lo pierdas!
+                      </span>
+                      <h3
+                        id="waitlist-modal-title"
+                        className="text-xl font-extrabold text-slate-900 leading-snug mb-2"
+                      >
+                        ¿Seguro que quieres perderte descuentos y cupones?
+                      </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                        Muy pronto abriremos nuestra <strong className="font-semibold text-slate-800">Tienda Online Darmax</strong> de filtros, refacciones e insumos. Si cierras este aviso podrías perderte <strong className="font-semibold text-slate-800">descuentos exclusivos y cupones de lanzamiento</strong>.
+                      </p>
+                      <div className="space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={openModal}
+                          className={`w-full py-3.5 rounded-full text-white font-bold text-xs uppercase tracking-[0.16em] shadow-lg transition-all flex items-center justify-center gap-2 ${modalButtonGradient}`}
+                        >
+                          <span>Sí, avísame por correo</span>
+                          <ArrowRightIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmDismiss}
+                          className="w-full py-3 rounded-full border border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50 font-semibold text-xs uppercase tracking-[0.14em] transition-colors"
+                        >
+                          Cerrar aviso de todas formas
+                        </button>
+                      </div>
+                    </div>
+                  ) : successMsg ? (
                     <div className="text-center py-2">
                       <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100">
                         <CheckCircleIcon className="w-8 h-8" />
@@ -170,7 +222,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                       <div>
                         <button
                           type="button"
-                          onClick={() => setIsModalOpen(false)}
+                          onClick={closeModal}
                           className={`w-full py-3 rounded-full text-white font-bold text-xs uppercase tracking-[0.16em] shadow-lg transition-all ${modalButtonGradient}`}
                         >
                           Entendido
@@ -193,7 +245,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                         Entérate antes que nadie
                       </h3>
                       <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                        Déjanos tu correo y te enviaremos un aviso directo en cuanto habilitemos la tienda en línea de filtros, refacciones e insumos Darmax.
+                        Déjanos tu correo y recibe aviso anticipado junto con descuentos y cupones de lanzamiento cuando abramos nuestra tienda en línea de filtros, refacciones e insumos Darmax.
                       </p>
 
                       <form onSubmit={handleSubmit} className="space-y-4">
@@ -278,9 +330,57 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
               {/* Espaciador para centrar visualmente en escritorio */}
               <div className="hidden sm:block w-6 shrink-0" aria-hidden="true" />
 
-              <div className="flex items-center justify-center gap-2 sm:gap-3 min-w-0">
+              {/* Vista móvil: marquesina fluida continua + botón fijo */}
+              <div className="flex sm:hidden items-center gap-2 flex-1 min-w-0">
+                <div
+                  className="flex-1 min-w-0 overflow-hidden"
+                  style={{
+                    maskImage: "linear-gradient(to right, transparent, black 6%, black 94%, transparent)",
+                    WebkitMaskImage: "linear-gradient(to right, transparent, black 6%, black 94%, transparent)",
+                  }}
+                >
+                  <motion.div
+                    className="flex w-max items-center whitespace-nowrap will-change-transform"
+                    animate={{ x: ["0%", "-50%"] }}
+                    transition={{ repeat: Infinity, duration: 18, ease: "linear" }}
+                  >
+                    {[0, 1].map((copyIdx) => (
+                      <div
+                        key={copyIdx}
+                        aria-hidden={copyIdx === 1 ? "true" : undefined}
+                        className="flex items-center gap-2 pr-8"
+                      >
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[9px] font-bold tracking-[0.14em] uppercase shrink-0 ${badgeClasses}`}
+                        >
+                          <span className="relative flex h-1.5 w-1.5">
+                            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${dotColor}`} />
+                            <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${dotColor}`} />
+                          </span>
+                          Próximamente
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-100">
+                          Nueva Tienda Online Darmax — Muy pronto filtros, refacciones e insumos directo a tu negocio
+                        </span>
+                      </div>
+                    ))}
+                  </motion.div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold tracking-wide transition-colors shrink-0 ${ctaClasses}`}
+                >
+                  <span>Avísame</span>
+                  <ArrowRightIcon className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
+                </button>
+              </div>
+
+              {/* Vista tablet / escritorio: texto centrado estático */}
+              <div className="hidden sm:flex items-center justify-center gap-3 min-w-0">
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase shrink-0 ${badgeClasses}`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold tracking-[0.14em] uppercase shrink-0 ${badgeClasses}`}
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${dotColor}`} />
@@ -289,22 +389,19 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                   Próximamente
                 </span>
 
-                <p className="text-[11px] sm:text-xs font-medium text-slate-100 truncate">
+                <p className="text-xs font-medium text-slate-100 truncate">
                   <span className="hidden md:inline">
                     Nueva Tienda Online Darmax — Muy pronto filtros, refacciones e insumos directo a tu negocio
                   </span>
-                  <span className="hidden sm:inline md:hidden">
+                  <span className="inline md:hidden">
                     Nueva Tienda Online Darmax — Insumos y refacciones muy pronto
-                  </span>
-                  <span className="inline sm:hidden">
-                    Tienda Online Darmax muy pronto
                   </span>
                 </p>
 
                 <button
                   type="button"
                   onClick={openModal}
-                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-semibold tracking-wide transition-colors shrink-0 ${ctaClasses}`}
+                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold tracking-wide transition-colors shrink-0 ${ctaClasses}`}
                 >
                   <span>Avísame</span>
                   <ArrowRightIcon className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -313,12 +410,12 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleRequestCloseRibbon}
                 aria-label="Cerrar aviso de próximo lanzamiento"
                 title="Cerrar aviso"
-                className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+                className="w-6 h-6 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 border border-white/35 hover:border-white/60 text-white transition-all shadow-sm shrink-0 cursor-pointer"
               >
-                <XMarkIcon className="w-4 h-4" />
+                <XMarkIcon className="w-3.5 h-3.5 stroke-[2.4]" />
               </button>
             </div>
           </motion.aside>
