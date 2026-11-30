@@ -1,10 +1,10 @@
 import React, { useMemo } from "react";
 
 const imagenes = [
-  "/img/trabajos/trabajos1.jpeg",
-  "/img/trabajos/trabajos2.jpg",
-  "/img/trabajos/trabajos3.jpg",
-  "/img/trabajos/trabajos5.jpeg",
+  "/img/trabajos/trabajos1.webp",
+  "/img/trabajos/trabajos2.webp",
+  "/img/trabajos/trabajos3.webp",
+  "/img/trabajos/trabajos5.webp",
 ];
 
 export default function GaleriaMosaicoPremium() {
