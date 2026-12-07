@@ -1,6 +1,7 @@
 // src/services/bundlePricingService.js
+import { ADMIN_API_URL, adminFetch } from "../administrador/utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+const API_URL = ADMIN_API_URL;
 const CONFIG_KEY = "bundle_prices";
 
 export const DEFAULT_BUNDLE_PRICES = {
@@ -108,7 +109,7 @@ export const getBundlePrices = async (forceRefresh = false) => {
  * Guarda los precios de paquetes en la base de datos a través de /api/configuration
  */
 export const saveBundlePrices = async (prices) => {
-  const res = await fetch(`${API_URL}/api/configuration`, {
+  const res = await adminFetch(`${API_URL}/api/configuration`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

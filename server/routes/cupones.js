@@ -1,15 +1,17 @@
 import express from "express";
 import prisma from "../prisma.js";
+import adminAuthMiddleware from "../middleware/adminAuth.js";
 import {
   normalizeCouponCode,
   validateAndCalculateCoupon,
 } from "../utils/cuponUtils.js";
 import { resolveServerCotizacionPricing } from "../utils/cotizacionPricing.js";
+import { normalizeCartItems, resolveCartFromDb } from "../utils/checkoutSecurity.js";
 
 const router = express.Router();
 
-const ALLOWED_SCOPES = new Set(["TODOS", "CONFIGURADOR", "PAQUETES"]);
-const ALLOWED_TYPES = new Set(["PORCENTAJE", "MONTO_FIJO"]);
+const ALLOWED_SCOPES = new Set(["TODOS", "TIENDA", "CONFIGURADOR", "PAQUETES"]);
+const ALLOWED_TYPES = new Set(["PORCENTAJE", "MONTO_FIJO", "ENVIO"]);
 
 function parseOptionalDate(val, endOfDay = false) {
   if (!val) return null;
@@ -46,9 +48,11 @@ function parseCouponPayload(body = {}) {
     return { error: "El valor del descuento debe ser mayor a 0." };
   }
 
-  if (tipo === "PORCENTAJE" && valor > 100) {
+  if ((tipo === "PORCENTAJE" || tipo === "ENVIO") && valor > 100) {
     return { error: "El porcentaje de descuento no puede ser mayor a 100%." };
   }
+
+  const finalScope = tipo === "ENVIO" ? "TIENDA" : aplicaEn;
 
   if (descuentoMaximoRaw !== null && (!Number.isFinite(descuentoMaximoRaw) || descuentoMaximoRaw <= 0)) {
     return { error: "El tope máximo de descuento debe ser mayor a 0." };
@@ -72,8 +76,9 @@ function parseCouponPayload(body = {}) {
       tipo,
       valor,
       montoMinimo,
-      descuentoMaximo: tipo === "PORCENTAJE" ? descuentoMaximoRaw : null,
-      aplicaEn,
+      descuentoMaximo:
+        tipo === "PORCENTAJE" || tipo === "ENVIO" ? descuentoMaximoRaw : null,
+      aplicaEn: finalScope,
       usosMaximos: usosMaximosRaw,
       fechaInicio,
       fechaExpiracion,
@@ -82,8 +87,48 @@ function parseCouponPayload(body = {}) {
   };
 }
 
+// GET /api/cupones/disponibles - Listar cupones activos y vigentes visibles para clientes
+router.get("/disponibles", async (req, res) => {
+  try {
+    const now = new Date();
+    const candidates = await prisma.cupon.findMany({
+      where: {
+        activo: true,
+        AND: [
+          { OR: [{ fechaInicio: null }, { fechaInicio: { lte: now } }] },
+          { OR: [{ fechaExpiracion: null }, { fechaExpiracion: { gte: now } }] },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        codigo: true,
+        descripcion: true,
+        tipo: true,
+        valor: true,
+        montoMinimo: true,
+        descuentoMaximo: true,
+        aplicaEn: true,
+        usosMaximos: true,
+        usosActuales: true,
+        fechaInicio: true,
+        fechaExpiracion: true,
+      },
+    });
+
+    const disponibles = candidates.filter(
+      (c) => c.usosMaximos == null || c.usosActuales < c.usosMaximos
+    );
+
+    res.json({ success: true, cupones: disponibles });
+  } catch (error) {
+    console.error("Error listando cupones disponibles:", error);
+    res.status(500).json({ message: "No se pudieron cargar los cupones disponibles." });
+  }
+});
+
 // GET /api/cupones - Listar todos los cupones (Admin)
-router.get("/", async (req, res) => {
+router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
     const cupones = await prisma.cupon.findMany({
       orderBy: { createdAt: "desc" },
@@ -101,6 +146,8 @@ router.post("/validar", async (req, res) => {
     const {
       codigo,
       subtotal: rawSubtotal,
+      shippingTotal: rawShippingTotal = 0,
+      cartItems = null,
       contexto = "CONFIGURADOR",
       costos = null,
       extrasSeleccionados = [],
@@ -108,8 +155,13 @@ router.post("/validar", async (req, res) => {
     } = req.body || {};
 
     let authoritativeSubtotal = null;
+    const reqContext = String(contexto || "CONFIGURADOR").toUpperCase();
 
-    if (bundleMeta || costos?.modelId || costos?.modelSlug) {
+    if (reqContext === "TIENDA" && Array.isArray(cartItems) && cartItems.length > 0) {
+      const normalized = normalizeCartItems(cartItems);
+      const cartData = await resolveCartFromDb(prisma, normalized, { checkStock: true });
+      authoritativeSubtotal = cartData.subtotal;
+    } else if (bundleMeta || costos?.modelId || costos?.modelSlug) {
       const pricing = await resolveServerCotizacionPricing({
         prismaClient: prisma,
         contexto,
@@ -123,7 +175,7 @@ router.post("/validar", async (req, res) => {
       if (!Number.isFinite(numericSubtotal) || numericSubtotal <= 0) {
         return res.status(400).json({
           valid: false,
-          message: "No se pudo verificar el monto de la cotización.",
+          message: "No se pudo verificar el monto de la operación.",
         });
       }
       authoritativeSubtotal = numericSubtotal;
@@ -133,7 +185,8 @@ router.post("/validar", async (req, res) => {
       prismaClient: prisma,
       codigo,
       subtotal: authoritativeSubtotal,
-      contexto,
+      shippingTotal: Number(rawShippingTotal) || 0,
+      contexto: reqContext,
     });
 
     if (!result.valid) {
@@ -143,10 +196,10 @@ router.post("/validar", async (req, res) => {
       });
     }
 
-    if (result.descuento <= 0) {
+    if (!result.pendingShipping && result.descuento <= 0 && result.descuentoEnvio <= 0) {
       return res.status(400).json({
         valid: false,
-        message: "Este cupón no genera descuento aplicable para esta cotización.",
+        message: "Este cupón no genera descuento aplicable para esta compra.",
       });
     }
 
@@ -154,7 +207,10 @@ router.post("/validar", async (req, res) => {
       valid: true,
       message: result.message,
       subtotal: result.subtotal,
+      shippingTotal: result.shippingTotal,
       descuento: result.descuento,
+      descuentoEnvio: result.descuentoEnvio,
+      pendingShipping: Boolean(result.pendingShipping),
       totalFinal: result.totalFinal,
       cupon: {
         id: result.cupon.id,
@@ -177,7 +233,7 @@ router.post("/validar", async (req, res) => {
 });
 
 // POST /api/cupones - Crear cupón
-router.post("/", async (req, res) => {
+router.post("/", adminAuthMiddleware, async (req, res) => {
   try {
     const parsed = parseCouponPayload(req.body);
     if (parsed.error) {
@@ -202,7 +258,7 @@ router.post("/", async (req, res) => {
 });
 
 // PUT /api/cupones/:id - Actualizar cupón (o activar/desactivar)
-router.put("/:id", async (req, res) => {
+router.put("/:id", adminAuthMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
     const current = await prisma.cupon.findUnique({ where: { id } });
@@ -248,7 +304,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE /api/cupones/:id - Eliminar cupón
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", adminAuthMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
     await prisma.cupon.delete({ where: { id } });

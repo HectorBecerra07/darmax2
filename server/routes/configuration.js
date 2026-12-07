@@ -1,5 +1,6 @@
 import express from 'express';
 import prisma from '../prisma.js';
+import adminAuthMiddleware from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -22,7 +23,7 @@ router.get('/:key', async (req, res) => {
 });
 
 // POST to create or update a configuration setting
-router.post('/', async (req, res) => {
+router.post('/', adminAuthMiddleware, async (req, res) => {
   const { key, value } = req.body;
   if (!key || value === undefined) {
     return res.status(400).json({ error: 'Key and value are required.' });

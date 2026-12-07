@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+const API_URL = ADMIN_API_URL;
 
 const estadosPosibles = [
   "PENDIENTE",
@@ -37,7 +38,7 @@ const PedidosAdmin = () => {
     try {
       setLoading(true);
       setError("");
-      const res = await fetch(`${API_URL}/api/orders`);
+      const res = await adminFetch(`${API_URL}/api/orders`);
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || "Error al cargar pedidos");
@@ -84,7 +85,7 @@ const PedidosAdmin = () => {
   const actualizarEstado = async (pedidoId, nuevoEstado) => {
     try {
       setActualizandoId(pedidoId);
-      const res = await fetch(`${API_URL}/api/orders/${pedidoId}/status`, {
+      const res = await adminFetch(`${API_URL}/api/orders/${pedidoId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: nuevoEstado }),
@@ -111,7 +112,7 @@ const PedidosAdmin = () => {
 const crearGuia = async (pedidoId) => {
   try {
     setCreandoGuiaId(pedidoId);
-    const res = await fetch(`${API_URL}/api/shipping/create-label`, {
+    const res = await adminFetch(`${API_URL}/api/shipping/create-label`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pedidoId }),

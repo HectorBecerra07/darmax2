@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import SidebarAdmin from "./components/SidebarAdmin";
+import {
+  ADMIN_API_URL,
+  clearAdminSession,
+  getAdminAuthHeaders,
+  getAdminToken,
+} from "./utils/adminAuth";
 import { 
   Bars3Icon, 
   XMarkIcon,
@@ -8,9 +14,38 @@ import {
 }
  from "@heroicons/react/24/outline";
 
+const API_URL = ADMIN_API_URL;
+
 const DashboardAdmin = () => {
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [verifyingAuth, setVerifyingAuth] = useState(true);
+
+  useEffect(() => {
+    const token = getAdminToken();
+    if (!token) {
+      navigate("/admin/login", { replace: true });
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`${API_URL}/api/admin/me`, {
+      headers: getAdminAuthHeaders(),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Sesión admin inválida");
+        if (!cancelled) setVerifyingAuth(false);
+      })
+      .catch(() => {
+        clearAdminSession();
+        if (!cancelled) navigate("/admin/login", { replace: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
   
   // Correctly initialize theme state from localStorage
   const [theme, setTheme] = useState(() => localStorage.getItem('adminTheme') || 'dark');
@@ -24,6 +59,14 @@ const DashboardAdmin = () => {
       document.documentElement.classList.remove('dark');
     }
   }, [theme]);
+
+  if (verifyingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-900">
+        <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-900">

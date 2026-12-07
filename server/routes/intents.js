@@ -1,5 +1,6 @@
 import express from 'express';
 import prisma from '../prisma.js';
+import adminAuthMiddleware from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST a new intent
-router.post('/', async (req, res) => {
+router.post('/', adminAuthMiddleware, async (req, res) => {
   const { name, description, trainingPhrases, response } = req.body;
   if (!name || !trainingPhrases || !response) {
     return res.status(400).json({ error: 'Name, trainingPhrases, and response are required.' });
@@ -43,7 +44,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT (update) an intent by ID
-router.put('/:id', async (req, res) => {
+router.put('/:id', adminAuthMiddleware, async (req, res) => {
   const { id } = req.params;
   const { name, description, trainingPhrases, response } = req.body;
 
@@ -72,7 +73,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE an intent by ID
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', adminAuthMiddleware, async (req, res) => {
   const { id } = req.params;
   try {
     await prisma.chatIntent.delete({

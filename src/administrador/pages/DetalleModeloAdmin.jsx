@@ -3,8 +3,9 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import ModalAssociateExtra from "../components/ModalAssociateExtra";
 import ModalImageForm from "../components/ModalImageForm";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const DetalleModeloAdmin = () => {
   const { slug } = useParams();
@@ -52,7 +53,7 @@ const DetalleModeloAdmin = () => {
   const handleDeleteAssociation = async (modelExtraId) => {
     if (!window.confirm("¿Quitar esta asociación?")) return;
     try {
-      await fetch(`${API_URL}/api/configurador/modelextras/${modelExtraId}`, { method: "DELETE" });
+      await adminFetch(`${API_URL}/api/configurador/modelextras/${modelExtraId}`, { method: "DELETE" });
       toast.success("Asociación eliminada.");
       fetchData();
     } catch (error) { toast.error(error.message); }
@@ -64,7 +65,7 @@ const DetalleModeloAdmin = () => {
   const handleDeleteImage = async (imageId) => {
     if (!window.confirm("¿Eliminar esta imagen?")) return;
     try {
-      await fetch(`${API_URL}/api/configurador/images/${imageId}`, { method: "DELETE" });
+      await adminFetch(`${API_URL}/api/configurador/images/${imageId}`, { method: "DELETE" });
       toast.success("Imagen eliminada.");
       fetchData();
     } catch (error) { toast.error(error.message); }

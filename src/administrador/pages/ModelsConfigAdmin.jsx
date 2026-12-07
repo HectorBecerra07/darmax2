@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import ModalMachineModelForm from "../components/ModalMachineModelForm";
 import { useNavigate } from "react-router-dom"; // Importar useNavigate
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const ModelsConfigAdmin = () => { // Renombrado el componente
   const [models, setModels] = useState([]);
@@ -36,7 +37,7 @@ const ModelsConfigAdmin = () => { // Renombrado el componente
     if (!window.confirm("¿SEGURO? Se borrará el modelo y TODAS sus asociaciones y extras.")) return;
     const toastId = toast.loading("Eliminando modelo...");
     try {
-      const res = await fetch(`${API_URL}/api/configurador/models/${modelId}`, { method: "DELETE" });
+      const res = await adminFetch(`${API_URL}/api/configurador/models/${modelId}`, { method: "DELETE" });
       if (!res.ok) throw new Error((await res.json()).message || "No se pudo eliminar");
       toast.success("Modelo eliminado.", { id: toastId });
       fetchData();

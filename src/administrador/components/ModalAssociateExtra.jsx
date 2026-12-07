@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const ModalAssociateExtra = ({ show, onClose, onSaveSuccess, model, allExtras, modelExtraToEdit }) => {
   const [formData, setFormData] = useState({
@@ -73,7 +74,7 @@ const ModalAssociateExtra = ({ show, onClose, onSaveSuccess, model, allExtras, m
           sortOrder: parseInt(formData.sortOrder) || 0,
       }
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

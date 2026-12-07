@@ -13,17 +13,54 @@ const formatMoneyMXN = (val) =>
   });
 
 /**
- * Calcula el descuento aplicable en MXN según el tipo de cupón y el subtotal.
+ * Calcula el descuento aplicable en MXN según el tipo de cupón, subtotal y envío.
  */
-export function computeCouponDiscount({ tipo, valor, descuentoMaximo, subtotal }) {
+export function computeCouponDiscount({
+  tipo,
+  valor,
+  descuentoMaximo,
+  subtotal,
+  shippingTotal = 0,
+}) {
   const safeSubtotal = Math.max(0, Number(subtotal) || 0);
+  const safeShipping = Math.max(0, Number(shippingTotal) || 0);
   const safeValor = Math.max(0, Number(valor) || 0);
 
-  if (safeSubtotal <= 0 || safeValor <= 0) {
+  if (safeValor <= 0) {
     return {
       subtotal: roundMoney(safeSubtotal),
+      shippingTotal: roundMoney(safeShipping),
       descuento: 0,
-      totalFinal: roundMoney(safeSubtotal),
+      descuentoEnvio: 0,
+      totalFinal: roundMoney(safeSubtotal + safeShipping),
+    };
+  }
+
+  if (tipo === "ENVIO") {
+    let rawShipDiscount = (safeShipping * Math.min(safeValor, 100)) / 100;
+    const cap = Number(descuentoMaximo);
+    if (cap > 0) {
+      rawShipDiscount = Math.min(rawShipDiscount, cap);
+    }
+    const descuentoEnvio = roundMoney(Math.min(rawShipDiscount, safeShipping));
+    const totalFinal = roundMoney(safeSubtotal + Math.max(0, safeShipping - descuentoEnvio));
+
+    return {
+      subtotal: roundMoney(safeSubtotal),
+      shippingTotal: roundMoney(safeShipping),
+      descuento: 0,
+      descuentoEnvio,
+      totalFinal,
+    };
+  }
+
+  if (safeSubtotal <= 0) {
+    return {
+      subtotal: 0,
+      shippingTotal: roundMoney(safeShipping),
+      descuento: 0,
+      descuentoEnvio: 0,
+      totalFinal: roundMoney(safeShipping),
     };
   }
 
@@ -39,11 +76,13 @@ export function computeCouponDiscount({ tipo, valor, descuentoMaximo, subtotal }
   }
 
   const descuento = roundMoney(Math.min(rawDiscount, safeSubtotal));
-  const totalFinal = roundMoney(Math.max(0, safeSubtotal - descuento));
+  const totalFinal = roundMoney(Math.max(0, safeSubtotal - descuento) + safeShipping);
 
   return {
     subtotal: roundMoney(safeSubtotal),
+    shippingTotal: roundMoney(safeShipping),
     descuento,
+    descuentoEnvio: 0,
     totalFinal,
   };
 }
@@ -55,10 +94,12 @@ export async function validateAndCalculateCoupon({
   prismaClient,
   codigo,
   subtotal,
+  shippingTotal = 0,
   contexto = "CONFIGURADOR",
 }) {
   const normalizedCode = normalizeCouponCode(codigo);
   const safeSubtotal = Math.max(0, Number(subtotal) || 0);
+  const safeShipping = Math.max(0, Number(shippingTotal) || 0);
 
   if (!normalizedCode) {
     return {
@@ -115,41 +156,79 @@ export async function validateAndCalculateCoupon({
 
   const scope = (cupon.aplicaEn || "TODOS").toUpperCase();
   const reqContext = String(contexto || "CONFIGURADOR").toUpperCase();
-  if (scope !== "TODOS" && scope !== reqContext) {
-    const scopeLabel =
-      scope === "PAQUETES" ? "paquetes y combos" : "el configurador de equipos";
+
+  if (cupon.tipo === "ENVIO" && reqContext !== "TIENDA") {
     return {
       valid: false,
       status: 400,
-      message: `El cupón "${normalizedCode}" aplica únicamente para ${scopeLabel}.`,
+      message: `El cupón "${normalizedCode}" aplica únicamente para envíos de la Tienda.`,
+    };
+  }
+
+  if (scope !== "TODOS" && scope !== reqContext) {
+    const scopeLabels = {
+      TIENDA: "la Tienda de Productos",
+      PAQUETES: "paquetes y combos",
+      CONFIGURADOR: "el configurador de equipos",
+    };
+    return {
+      valid: false,
+      status: 400,
+      message: `El cupón "${normalizedCode}" aplica únicamente para ${scopeLabels[scope] || scope}.`,
     };
   }
 
   if (cupon.montoMinimo > 0 && safeSubtotal < cupon.montoMinimo) {
+    const labelMin = reqContext === "TIENDA" ? "una compra mínima" : "una inversión mínima";
     return {
       valid: false,
       status: 400,
-      message: `Este cupón requiere una inversión mínima de $${formatMoneyMXN(cupon.montoMinimo)} MXN.`,
+      message: `Este cupón requiere ${labelMin} de $${formatMoneyMXN(cupon.montoMinimo)} MXN.`,
     };
   }
 
-  const { subtotal: calcSubtotal, descuento, totalFinal } = computeCouponDiscount({
+  const {
+    subtotal: calcSubtotal,
+    shippingTotal: calcShipping,
+    descuento,
+    descuentoEnvio,
+    totalFinal,
+  } = computeCouponDiscount({
     tipo: cupon.tipo,
     valor: cupon.valor,
     descuentoMaximo: cupon.descuentoMaximo,
     subtotal: safeSubtotal,
+    shippingTotal: safeShipping,
   });
+
+  const pendingShipping = cupon.tipo === "ENVIO" && safeShipping <= 0;
+
+  let message = "";
+  if (cupon.tipo === "ENVIO") {
+    const pct = Math.min(cupon.valor, 100);
+    const capText =
+      cupon.descuentoMaximo > 0
+        ? ` (tope $${formatMoneyMXN(cupon.descuentoMaximo)} MXN)`
+        : "";
+    message = pendingShipping
+      ? `Cupón ${cupon.codigo} verificado (${pct}% en envío${capText}). Calcula tu envío en el Paso 2 para aplicarlo.`
+      : `Cupón ${cupon.codigo} aplicado: -$${formatMoneyMXN(descuentoEnvio)} MXN en tu envío.`;
+  } else if (cupon.tipo === "PORCENTAJE") {
+    message = `Cupón ${cupon.codigo} aplicado (${cupon.valor}% de descuento).`;
+  } else {
+    message = `Cupón ${cupon.codigo} aplicado (-$${formatMoneyMXN(descuento)} MXN).`;
+  }
 
   return {
     valid: true,
     status: 200,
     cupon,
     subtotal: calcSubtotal,
+    shippingTotal: calcShipping,
     descuento,
+    descuentoEnvio,
+    pendingShipping,
     totalFinal,
-    message:
-      cupon.tipo === "PORCENTAJE"
-        ? `Cupón ${cupon.codigo} aplicado (${cupon.valor}% de descuento).`
-        : `Cupón ${cupon.codigo} aplicado (-$${formatMoneyMXN(descuento)} MXN).`,
+    message,
   };
 }

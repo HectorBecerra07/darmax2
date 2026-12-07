@@ -1,5 +1,6 @@
 import express from 'express';
 import prisma from '../prisma.js';
+import adminAuthMiddleware from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -124,6 +125,9 @@ router.get('/extras', async (req, res) => {
     res.status(500).json({ message: 'Error al obtener los extras', error: error.message });
   }
 });
+
+// Todas las rutas de creación, edición y borrado del configurador requieren sesión admin
+router.use(adminAuthMiddleware);
 
 // POST: Crear un nuevo Extra
 router.post('/extras', async (req, res) => {

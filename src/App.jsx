@@ -1,8 +1,9 @@
 // src/App.jsx
 import { HelmetProvider } from "react-helmet-async";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import React, { useEffect, lazy, Suspense } from "react";
+import { FEATURE_FLAGS } from "./config/featureFlags";
 
 // Layout general con Navbar y Footer
 import Layout from "./layouts/Layout";
@@ -161,17 +162,25 @@ function AppContent() {
                     <Route
                       path="/productos"
                       element={
-                        <PageWrapper>
-                          <Productos />
-                        </PageWrapper>
+                        FEATURE_FLAGS.STORE_ENABLED ? (
+                          <PageWrapper>
+                            <Productos />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/producto/:id"
                       element={
-                        <PageWrapper>
-                          <ProductView />
-                        </PageWrapper>
+                        FEATURE_FLAGS.STORE_ENABLED ? (
+                          <PageWrapper>
+                            <ProductView />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
 
@@ -234,49 +243,73 @@ function AppContent() {
                     <Route
                       path="/perfil"
                       element={
-                        <PageWrapper>
-                          <PerfilCliente />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <PerfilCliente />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/login"
                       element={
-                        <PageWrapper>
-                          <Login />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <Login />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/register"
                       element={
-                        <PageWrapper>
-                          <Register />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <Register />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/forgot-password"
                       element={
-                        <PageWrapper>
-                          <ForgotPassword />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <ForgotPassword />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/verify-email"
                       element={
-                        <PageWrapper>
-                          <VerifyEmail />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <VerifyEmail />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
                       path="/reset-password"
                       element={
-                        <PageWrapper>
-                          <ResetPassword />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED ? (
+                          <PageWrapper>
+                            <ResetPassword />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
                     <Route
@@ -324,9 +357,13 @@ function AppContent() {
                     <Route
                       path="/checkout"
                       element={
-                        <PageWrapper>
-                          <Checkout />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CART_ENABLED ? (
+                          <PageWrapper>
+                            <Checkout />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
 
@@ -334,9 +371,13 @@ function AppContent() {
                     <Route
                       path="/carrito"
                       element={
-                        <PageWrapper>
-                          <Carrito />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CART_ENABLED ? (
+                          <PageWrapper>
+                            <Carrito />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
 
@@ -344,9 +385,13 @@ function AppContent() {
                     <Route
                       path="/gracias-compra"
                       element={
-                        <PageWrapper>
-                          <GraciasCompra />
-                        </PageWrapper>
+                        FEATURE_FLAGS.CART_ENABLED ? (
+                          <PageWrapper>
+                            <GraciasCompra />
+                          </PageWrapper>
+                        ) : (
+                          <Navigate to="/" replace />
+                        )
                       }
                     />
 

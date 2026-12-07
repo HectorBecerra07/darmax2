@@ -12,8 +12,9 @@ import {
   Legend
 } from "recharts";
 import { BanknotesIcon, ShoppingCartIcon, ReceiptPercentIcon, TrophyIcon } from "@heroicons/react/24/outline";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+const API_URL = ADMIN_API_URL;
 
 const KpiCard = ({ title, value, icon, subValue, isLoading }) => (
     <div className={`bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center gap-5 ${isLoading ? 'animate-pulse' : ''}`}>
@@ -42,7 +43,7 @@ const ReportesAdmin = () => {
         try {
             setLoading(true);
             setError("");
-            const res = await fetch(`${API_URL}/api/orders`);
+            const res = await adminFetch(`${API_URL}/api/orders`);
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Error al cargar pedidos");
             setPedidos(data);

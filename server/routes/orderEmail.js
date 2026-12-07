@@ -2,6 +2,7 @@ import express from "express";
 import { sendEmail } from "../utils/mailer.js";
 import { getOrderEmailTemplate } from "../utils/templates/orderEmailTemplate.js";
 import prisma from "../prisma.js";
+import adminAuthMiddleware from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -11,7 +12,7 @@ const router = express.Router();
  * Envía el correo de confirmación de pedido al cliente y al admin.
  * @param {string} orderId - El ID/número de la orden.
  */
-export async function sendOrderConfirmationEmail(orderId) {
+export async function sendOrderConfirmationEmail(orderId, { isTrackingUpdate = false } = {}) {
   try {
     if (!orderId) {
       throw new Error("Se requiere el ID de la orden para enviar el correo.");
@@ -32,6 +33,7 @@ export async function sendOrderConfirmationEmail(orderId) {
 
     const { clienteNombre, total, clienteEmail, envio } = pedido;
     const adminEmail = process.env.GMAIL_USER;
+    const frontendBase = (process.env.FRONTEND_URL || "https://darmaxagua.com.mx").replace(/\/+$/, "");
     const productosList = pedido.productos.map(p => `${p.producto.nombre} (x${p.cantidad})`);
 
     // 2. Preparar los datos para la plantilla
@@ -42,8 +44,8 @@ export async function sendOrderConfirmationEmail(orderId) {
       date: pedido.createdAt.toLocaleDateString('es-MX'),
       total: `$${total.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`,
       product: productosList.join(", "),
-      url: `https://darmax.mx/perfil`, // URL al perfil del cliente
-      // Nuevos datos de envío
+      url: `${frontendBase}/perfil?tab=pedidos`,
+      // Datos de envío
       trackingNumber: envio?.trackingNumber,
       trackingUrl: envio?.trackingUrl,
       provider: envio?.provider
@@ -54,27 +56,34 @@ export async function sendOrderConfirmationEmail(orderId) {
     const adminTemplateData = { ...templateData, name: `Admin (Pedido de ${clienteNombre})` };
     const htmlAdmin = getOrderEmailTemplate(adminTemplateData);
 
-    // Enviar a cliente
-    await sendEmail({
-      to: clienteEmail,
-      subject: `Confirmación de tu pedido #${orderId}`,
-      html: htmlCliente,
-    });
-    console.log(`📧 Correo de confirmación enviado a ${clienteEmail} para el pedido #${orderId}.`);
+    const customerSubject = isTrackingUpdate
+      ? `Guía de rastreo disponible para tu pedido #${orderId}`
+      : `Confirmación de tu pedido #${orderId}`;
 
-    // Enviar a admin
-    await sendEmail({
-      to: adminEmail,
-      subject: `Nuevo pedido #${orderId} de ${clienteNombre}`,
-      html: htmlAdmin,
-    });
-    console.log(`📧 Correo de notificación enviado al admin para el pedido #${orderId}.`);
+    // Enviar a cliente
+    if (clienteEmail) {
+      await sendEmail({
+        to: clienteEmail,
+        subject: customerSubject,
+        html: htmlCliente,
+      });
+      console.log(`📧 Correo (${isTrackingUpdate ? "guía" : "confirmación"}) enviado a ${clienteEmail} para el pedido #${orderId}.`);
+    }
+
+    // Enviar a admin en confirmación inicial (o si no es solo actualización de rastreo)
+    if (adminEmail && !isTrackingUpdate) {
+      await sendEmail({
+        to: adminEmail,
+        subject: `Nuevo pedido #${orderId} de ${clienteNombre}`,
+        html: htmlAdmin,
+      });
+      console.log(`📧 Correo de notificación enviado al admin (${adminEmail}) para el pedido #${orderId}.`);
+    }
 
     return { success: true };
 
   } catch (error) {
-    console.error(`❌ Error fatal enviando correo para pedido #${orderId}:`, error);
-    // Relanzamos el error para que la tarea de fondo sepa que falló.
+    console.error(`❌ Error enviando correo para pedido #${orderId}:`, error);
     throw error;
   }
 }
@@ -83,7 +92,7 @@ export async function sendOrderConfirmationEmail(orderId) {
  * 🔹 POST /api/orderEmail/resend-confirmation
  * Permite reenviar manualmente un correo de confirmación desde el admin.
  */
-router.post("/resend-confirmation", async (req, res) => {
+router.post("/resend-confirmation", adminAuthMiddleware, async (req, res) => {
     try {
       const { orderId } = req.body;
       if (!orderId) {

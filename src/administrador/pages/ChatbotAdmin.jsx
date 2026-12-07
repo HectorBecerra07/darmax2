@@ -1,24 +1,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PlusIcon, PencilIcon, TrashIcon, ChatBubbleLeftRightIcon, BoltIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { adminFetch } from '../utils/adminAuth';
 
 // --- API Functions ---
 const api = {
   getIntents: () => fetch('/api/intents').then(res => res.ok ? res.json() : Promise.reject(res)),
-  createIntent: (intent) => fetch('/api/intents', {
+  createIntent: (intent) => adminFetch('/api/intents', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(intent),
   }).then(res => res.ok ? res.json() : Promise.reject(res)),
-  updateIntent: (id, intent) => fetch(`/api/intents/${id}`, {
+  updateIntent: (id, intent) => adminFetch(`/api/intents/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(intent),
   }).then(res => res.ok ? res.json() : Promise.reject(res)),
-  deleteIntent: (id) => fetch(`/api/intents/${id}`, { method: 'DELETE' }),
+  deleteIntent: (id) => adminFetch(`/api/intents/${id}`, { method: 'DELETE' }),
 
   getConfiguration: (key) => fetch(`/api/configuration/${key}`).then(res => res.ok ? res.json() : Promise.reject(res)),
-  updateConfiguration: (key, value) => fetch('/api/configuration', {
+  updateConfiguration: (key, value) => adminFetch('/api/configuration', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ key, value }),

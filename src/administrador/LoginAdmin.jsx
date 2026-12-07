@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Toaster, toast } from "react-hot-toast";
 import { LogIn } from "lucide-react";
+import { ADMIN_API_URL, setAdminSession } from "./utils/adminAuth";
+
+const API_URL = ADMIN_API_URL;
 
 const LoginAdmin = () => {
   const [email, setEmail] = useState("");
@@ -14,16 +17,13 @@ const LoginAdmin = () => {
     setLoading(true);
 
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/admin/login`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email, password }),
-        }
-      );
+      const res = await fetch(`${API_URL}/api/admin/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
 
       if (!res.ok) {
         throw new Error("Credenciales incorrectas. Por favor, inténtalo de nuevo.");
@@ -31,7 +31,13 @@ const LoginAdmin = () => {
 
       const data = await res.json();
 
-      localStorage.setItem("adminNombre", data.name);
+      if (!data?.token) {
+        throw new Error(
+          "El servidor no devolvió un token de administrador. Verifica que el backend esté actualizado."
+        );
+      }
+
+      setAdminSession({ token: data.token, name: data.name });
       toast.success(`¡Bienvenido, ${data.name}!`);
 
       // Navigate after a short delay to allow toast to be seen

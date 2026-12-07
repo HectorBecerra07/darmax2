@@ -799,13 +799,13 @@ export default function BundleSummaryStep({
         <div className="p-8 sm:p-10 bg-gradient-to-br from-cyan-50/70 via-white to-teal-50/50 border-2 border-cyan-100 rounded-[2.5rem] shadow-xl shadow-cyan-900/5 space-y-6">
           <div className="max-w-2xl">
             <span className="text-[#168387] text-[10px] sm:text-xs font-black uppercase tracking-[0.25em] block mb-1">
-              Registro Oficial (Opcional)
+              Registro de Cotización (Opcional)
             </span>
             <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               Ingresa tus Datos para Generar tu Cotización
             </h3>
             <p className="text-slate-500 text-sm font-medium leading-relaxed mt-2">
-              Si deseas registrar tu paquete en nuestro sistema para obtener tu número de folio oficial y que un asesor prepare tu orden de compra directamente, completa tus datos a continuación. O si lo prefieres, puedes descargar tu PDF o enviar tu cotización por WhatsApp arriba sin necesidad de registrarte.
+              Si deseas registrar tu paquete en nuestro sistema para obtener tu número de folio y que un asesor prepare tu orden de compra directamente, completa tus datos a continuación. O si lo prefieres, puedes descargar tu PDF o enviar tu cotización por WhatsApp arriba sin necesidad de registrarte.
             </p>
           </div>
 

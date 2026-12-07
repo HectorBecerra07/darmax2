@@ -8,6 +8,7 @@ import {
   TagIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
+import { adminFetch } from "../utils/adminAuth";
 
 const INITIAL_FORM = {
   codigo: "",
@@ -24,7 +25,8 @@ const INITIAL_FORM = {
 };
 
 const SCOPE_LABELS = {
-  TODOS: "Todos (Equipos y Paquetes)",
+  TODOS: "Todo Darmax (Tienda y Cotizador)",
+  TIENDA: "Solo Tienda de Productos",
   CONFIGURADOR: "Configurador Individual",
   PAQUETES: "Paquetes / Combos",
 };
@@ -69,7 +71,7 @@ export default function CuponesAdmin() {
 
   const fetchCupones = useCallback(async () => {
     try {
-      const res = await fetch("/api/cupones");
+      const res = await adminFetch("/api/cupones");
       if (!res.ok) throw new Error("No se pudieron cargar los cupones.");
       const data = await res.json();
       setCupones(Array.isArray(data) ? data : []);
@@ -128,7 +130,7 @@ export default function CuponesAdmin() {
       toast.error("Ingresa un valor de descuento mayor a 0.");
       return;
     }
-    if (form.tipo === "PORCENTAJE" && valorNum > 100) {
+    if ((form.tipo === "PORCENTAJE" || form.tipo === "ENVIO") && valorNum > 100) {
       toast.error("Un descuento porcentual no puede superar 100%.");
       return;
     }
@@ -142,7 +144,7 @@ export default function CuponesAdmin() {
     const method = editingId ? "PUT" : "POST";
 
     try {
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -152,10 +154,11 @@ export default function CuponesAdmin() {
           valor: valorNum,
           montoMinimo: Number(form.montoMinimo) || 0,
           descuentoMaximo:
-            form.tipo === "PORCENTAJE" && form.descuentoMaximo !== ""
+            (form.tipo === "PORCENTAJE" || form.tipo === "ENVIO") &&
+            form.descuentoMaximo !== ""
               ? Number(form.descuentoMaximo)
               : null,
-          aplicaEn: form.aplicaEn,
+          aplicaEn: form.tipo === "ENVIO" ? "TIENDA" : form.aplicaEn,
           usosMaximos:
             form.usosMaximos !== "" ? parseInt(form.usosMaximos, 10) : null,
           fechaInicio: form.fechaInicio || null,
@@ -186,7 +189,7 @@ export default function CuponesAdmin() {
 
   const handleToggleActive = async (cupon) => {
     try {
-      const res = await fetch(`/api/cupones/${cupon.id}`, {
+      const res = await adminFetch(`/api/cupones/${cupon.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ activo: !cupon.activo }),
@@ -208,7 +211,7 @@ export default function CuponesAdmin() {
     if (!window.confirm(`¿Eliminar el cupón "${cupon.codigo}"?`)) return;
     const toastId = toast.loading("Eliminando cupón...");
     try {
-      const res = await fetch(`/api/cupones/${cupon.id}`, { method: "DELETE" });
+      const res = await adminFetch(`/api/cupones/${cupon.id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.message || "No se pudo eliminar.");
@@ -337,27 +340,41 @@ export default function CuponesAdmin() {
                 </label>
                 <select
                   value={form.tipo}
-                  onChange={(e) => handleChange("tipo", e.target.value)}
+                  onChange={(e) => {
+                    const nextTipo = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      tipo: nextTipo,
+                      aplicaEn: nextTipo === "ENVIO" ? "TIENDA" : prev.aplicaEn,
+                      valor: nextTipo === "ENVIO" && !prev.valor ? "100" : prev.valor,
+                    }));
+                  }}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500"
                 >
                   <option value="PORCENTAJE">Porcentaje (%)</option>
                   <option value="MONTO_FIJO">Monto Fijo ($)</option>
+                  <option value="ENVIO">Descuento en Envío (%)</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  {form.tipo === "PORCENTAJE" ? "Porcentaje (%)" : "Cantidad (MXN)"} *
+                  {form.tipo === "PORCENTAJE"
+                    ? "Porcentaje (%)"
+                    : form.tipo === "ENVIO"
+                    ? "% Descuento Envío"
+                    : "Cantidad (MXN)"}{" "}
+                  *
                 </label>
                 <input
                   type="number"
                   step="any"
                   min="0.01"
-                  max={form.tipo === "PORCENTAJE" ? "100" : undefined}
+                  max={form.tipo === "PORCENTAJE" || form.tipo === "ENVIO" ? "100" : undefined}
                   required
                   value={form.valor}
                   onChange={(e) => handleChange("valor", e.target.value)}
-                  placeholder={form.tipo === "PORCENTAJE" ? "10" : "2500"}
+                  placeholder={form.tipo === "PORCENTAJE" ? "10" : form.tipo === "ENVIO" ? "100" : "2500"}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500"
                 />
               </div>
@@ -366,7 +383,7 @@ export default function CuponesAdmin() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                  Inversión mínima ($)
+                  {form.tipo === "ENVIO" ? "Compra mínima en tienda ($)" : "Inversión / compra mínima ($)"}
                 </label>
                 <input
                   type="number"
@@ -379,10 +396,10 @@ export default function CuponesAdmin() {
                 />
               </div>
 
-              {form.tipo === "PORCENTAJE" ? (
+              {form.tipo === "PORCENTAJE" || form.tipo === "ENVIO" ? (
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                    Tope máximo ($)
+                    {form.tipo === "ENVIO" ? "Tope subsidio envío ($)" : "Tope máximo ($)"}
                   </label>
                   <input
                     type="number"
@@ -390,7 +407,7 @@ export default function CuponesAdmin() {
                     step="any"
                     value={form.descuentoMaximo}
                     onChange={(e) => handleChange("descuentoMaximo", e.target.value)}
-                    placeholder="Sin tope"
+                    placeholder={form.tipo === "ENVIO" ? "Ej. 250 (zona extendida)" : "Sin tope"}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
                   />
                 </div>
@@ -412,7 +429,7 @@ export default function CuponesAdmin() {
               )}
             </div>
 
-            {form.tipo === "PORCENTAJE" && (
+            {(form.tipo === "PORCENTAJE" || form.tipo === "ENVIO") && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
                   Límite de usos (opcional)
@@ -434,14 +451,21 @@ export default function CuponesAdmin() {
                 Aplica en
               </label>
               <select
-                value={form.aplicaEn}
+                value={form.tipo === "ENVIO" ? "TIENDA" : form.aplicaEn}
+                disabled={form.tipo === "ENVIO"}
                 onChange={(e) => handleChange("aplicaEn", e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 disabled:opacity-60"
               >
-                <option value="TODOS">Todos (Equipos y Paquetes)</option>
+                <option value="TODOS">Todo Darmax (Tienda, Configurador y Paquetes)</option>
+                <option value="TIENDA">Solo Tienda de Productos</option>
                 <option value="CONFIGURADOR">Solo Configurador Individual</option>
                 <option value="PAQUETES">Solo Paquetes / Combos</option>
               </select>
+              {form.tipo === "ENVIO" && (
+                <p className="text-[11px] text-cyan-600 dark:text-cyan-400 mt-1">
+                  Los cupones de envío aplican exclusivamente en el checkout de Tienda.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -583,9 +607,14 @@ export default function CuponesAdmin() {
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">
                           {cupon.tipo === "PORCENTAJE"
                             ? `${cupon.valor}% OFF`
+                            : cupon.tipo === "ENVIO"
+                            ? Number(cupon.valor) >= 100
+                              ? "Envío Gratis"
+                              : `${cupon.valor}% en Envío`
                             : `-$${toMoney(cupon.valor)} MXN`}
                         </span>
-                        {cupon.descuentoMaximo != null && cupon.tipo === "PORCENTAJE" && (
+                        {cupon.descuentoMaximo != null &&
+                          (cupon.tipo === "PORCENTAJE" || cupon.tipo === "ENVIO") && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
                             Tope ${toMoney(cupon.descuentoMaximo)}
                           </span>

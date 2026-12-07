@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCarrito } from "../context/CarritoContext";
 import toast from "react-hot-toast";
 import { getProductos, getCachedProductos } from "../services/productosService";
+import { FEATURE_FLAGS } from "../config/featureFlags";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const CATEGORIA_PURIFICADORES = "PurificadoresCaseros";
@@ -851,25 +852,36 @@ function ProductCard({ item, onAddToCart, carrito = [] }) {
             {/* Espacio reservado para el Botón (Sin movimiento) */}
             <div className="w-full h-14 mt-2 flex items-center justify-center">
               <div className="w-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <button
-                  onClick={() => onAddToCart(p)}
-                  disabled={stockEfectivo <= 0}
-                  className={`
-                    w-full h-10 rounded-xl flex items-center justify-center gap-2
-                    text-sm font-bold transition-all duration-300
-                    ${
-                      stockEfectivo <= 0
-                        ? "bg-slate-50 text-slate-400 cursor-not-allowed border border-slate-100"
-                        : "border-2 border-[#24d4da] text-[#24d4da] bg-transparent hover:bg-[#24d4da] hover:text-white shadow-sm hover:shadow-md"
-                    }
-                  `}
-                  title="Agregar al carrito"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                    <path d="M1 1.75A.75.75 0 011.75 1h1.628a.75.75 0 01.73.593l.35 2.513h12.91a.75.75 0 01.748.879l-1.08 6.5a.75.75 0 01-.74.627H7.03a.75.75 0 01-.748-.65l-.356-3.027-.373-2.672H1.75a.75.75 0 01-.75-.75zM6.625 15.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9.5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
-                  </svg>
-                  <span>Agregar</span>
-                </button>
+                {FEATURE_FLAGS.CART_ENABLED ? (
+                  <button
+                    onClick={() => onAddToCart(p)}
+                    disabled={stockEfectivo <= 0}
+                    className={`
+                      w-full h-10 rounded-xl flex items-center justify-center gap-2
+                      text-sm font-bold transition-all duration-300
+                      ${
+                        stockEfectivo <= 0
+                          ? "bg-slate-50 text-slate-400 cursor-not-allowed border border-slate-100"
+                          : "border-2 border-[#24d4da] text-[#24d4da] bg-transparent hover:bg-[#24d4da] hover:text-white shadow-sm hover:shadow-md"
+                      }
+                    `}
+                    title="Agregar al carrito"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path d="M1 1.75A.75.75 0 011.75 1h1.628a.75.75 0 01.73.593l.35 2.513h12.91a.75.75 0 01.748.879l-1.08 6.5a.75.75 0 01-.74.627H7.03a.75.75 0 01-.748-.65l-.356-3.027-.373-2.672H1.75a.75.75 0 01-.75-.75zM6.625 15.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9.5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+                    </svg>
+                    <span>Agregar</span>
+                  </button>
+                ) : (
+                  <a
+                    href="https://wa.me/525519655369"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full h-10 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all duration-300 border-2 border-[#24d4da] text-[#24d4da] bg-transparent hover:bg-[#24d4da] hover:text-white shadow-sm hover:shadow-md"
+                  >
+                    <span>Solicitar información</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

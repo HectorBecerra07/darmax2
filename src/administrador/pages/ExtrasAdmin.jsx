@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import ModalExtraForm from "../components/ModalExtraForm";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const ExtrasAdmin = () => {
   const [extras, setExtras] = useState([]);
@@ -49,7 +50,7 @@ const ExtrasAdmin = () => {
     
     const toastId = toast.loading("Eliminando...");
     try {
-      const res = await fetch(`${API_URL}/api/configurador/extras/${extraId}`, { method: "DELETE" });
+      const res = await adminFetch(`${API_URL}/api/configurador/extras/${extraId}`, { method: "DELETE" });
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "No se pudo eliminar.");

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const ModalExtraForm = ({ show, onClose, onSaveSuccess, extra }) => {
   const [formData, setFormData] = useState({
@@ -61,7 +62,7 @@ const ModalExtraForm = ({ show, onClose, onSaveSuccess, extra }) => {
       const url = extra ? `${API_URL}/api/configurador/extras/${extra.id}` : `${API_URL}/api/configurador/extras`;
       const method = extra ? "PUT" : "POST";
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

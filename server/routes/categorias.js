@@ -1,5 +1,6 @@
 import express from "express";
 import prisma from "../prisma.js";
+import adminAuthMiddleware from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ router.get("/", async (req, res) => {
 
 // POST /api/categorias
 // Crear una nueva categoría
-router.post("/", async (req, res) => {
+router.post("/", adminAuthMiddleware, async (req, res) => {
   const { nombre } = req.body;
   if (!nombre) {
     return res.status(400).json({ message: "El nombre es obligatorio" });
@@ -43,7 +44,7 @@ router.post("/", async (req, res) => {
 
 // PUT /api/categorias/:id
 // Actualizar una categoría existente
-router.put("/:id", async (req, res) => {
+router.put("/:id", adminAuthMiddleware, async (req, res) => {
   const { id } = req.params;
   const { nombre } = req.body;
   if (!nombre) {
@@ -66,7 +67,7 @@ router.put("/:id", async (req, res) => {
 
 // DELETE /api/categorias/:id
 // Eliminar una categoría
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", adminAuthMiddleware, async (req, res) => {
   const { id } = req.params;
   try {
     // Opcional: verificar si la categoría está en uso antes de borrar.

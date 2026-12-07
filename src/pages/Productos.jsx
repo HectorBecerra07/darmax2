@@ -1,26 +1,30 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import { useNavigate } from "react-router-dom";
-import { useCarrito } from "../context/CarritoContext";
+import { useNavigate, Link } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import {
-  FaSearch,
-  FaChevronLeft,
-  FaChevronRight,
-  FaTimes,
-  FaSortAmountDownAlt,
-  FaCartPlus,
-  FaSlidersH,
-  FaRegHeart,
-  FaEye,
-  FaStar,
-  FaHeart,
-} from "react-icons/fa";
+  MagnifyingGlassIcon,
+  AdjustmentsHorizontalIcon,
+  XMarkIcon,
+  ShoppingBagIcon,
+  EyeIcon,
+  HeartIcon as HeartOutlineIcon,
+  TruckIcon,
+  CheckBadgeIcon,
+  ChatBubbleLeftRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SparklesIcon,
+  ArrowsUpDownIcon,
+} from "@heroicons/react/24/outline";
+import { HeartIcon as HeartSolidIcon } from "@heroicons/react/24/solid";
+import { useCarrito } from "../context/CarritoContext";
 import { useFavorites } from "../context/FavoritesContext";
 import { getProductos, getCachedProductos } from "../services/productosService";
+import SEO from "../components/SEO";
 
-const API_URL = import.meta.env.VITE_API_URL;
 const CATEGORIA_PURIFICADORES = "PurificadoresCaseros";
+const ease = [0.22, 1, 0.36, 1];
 
 const agruparPorCategoria = (productos) =>
   productos.reduce((acc, p) => {
@@ -31,234 +35,352 @@ const agruparPorCategoria = (productos) =>
   }, {});
 
 const money = (n) =>
-  `MXN $${Number(n || 0).toLocaleString("es-MX", {
+  `$${Number(n || 0).toLocaleString("es-MX", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 
-// 🔥 Paginación con ellipsis (se ve pro)
 function buildPagination(current, total) {
   const pages = [];
-  const push = (v) => pages.push(v);
-
   if (total <= 7) {
-    for (let i = 1; i <= total; i++) push(i);
+    for (let i = 1; i <= total; i++) pages.push(i);
     return pages;
   }
-
-  push(1);
-
+  pages.push(1);
   const left = Math.max(2, current - 1);
   const right = Math.min(total - 1, current + 1);
-
-  if (left > 2) push("…");
-
-  for (let i = left; i <= right; i++) push(i);
-
-  if (right < total - 1) push("…");
-
-  push(total);
+  if (left > 2) pages.push("…");
+  for (let i = left; i <= right; i++) pages.push(i);
+  if (right < total - 1) pages.push("…");
+  pages.push(total);
   return pages;
 }
 
 function SkeletonCard() {
   return (
-    <div className="rounded-3xl overflow-hidden border border-gray-200 bg-white shadow-sm">
-      <div className="aspect-[4/3] bg-gray-100 animate-pulse" />
-      <div className="p-4 space-y-3">
-        <div className="flex gap-2">
-          <div className="h-6 w-24 rounded-full bg-gray-100 animate-pulse" />
-          <div className="h-6 w-20 rounded-full bg-gray-100 animate-pulse" />
+    <div className="rounded-[1.75rem] overflow-hidden border border-slate-200/80 bg-white shadow-sm animate-pulse flex flex-col h-full">
+      <div className="aspect-[4/3] bg-slate-100" />
+      <div className="p-5 space-y-3 flex-1 flex flex-col">
+        <div className="h-4 w-24 rounded-full bg-slate-100" />
+        <div className="h-5 bg-slate-100 rounded-lg w-4/5" />
+        <div className="h-4 bg-slate-100 rounded-lg w-2/3" />
+        <div className="mt-auto pt-3 space-y-3">
+          <div className="h-7 bg-slate-100 rounded-lg w-1/2" />
+          <div className="h-11 bg-slate-100 rounded-full w-full" />
         </div>
-        <div className="h-4 bg-gray-100 rounded w-4/5 animate-pulse" />
-        <div className="h-8 bg-gray-100 rounded w-2/3 animate-pulse" />
-        <div className="h-12 bg-gray-100 rounded-2xl w-full animate-pulse" />
       </div>
     </div>
   );
 }
 
-function ImageModal({ src, onClose }) {
+function QuickViewModal({ producto, stockEfectivo, onClose, onAdd, onGoDetail }) {
+  if (!producto) return null;
+
+  const hasDims =
+    Number(producto.pesoKg) > 0 &&
+    Number(producto.largoCm) > 0 &&
+    Number(producto.anchoCm) > 0 &&
+    Number(producto.altoCm) > 0;
+
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm font-montserrat not-italic"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
     >
-      <div
-        className="relative bg-white rounded-xl p-4 w-[90vw] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl max-h-[80vh]"
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={{ duration: 0.22, ease }}
         onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl rounded-[2rem] bg-white border border-slate-100 shadow-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2"
       >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute -top-4 -right-4 h-10 w-10 rounded-full bg-white text-gray-800 flex items-center justify-center shadow-lg hover:bg-gray-100 transition"
-          aria-label="Cerrar"
+          aria-label="Cerrar vista rápida"
+          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
         >
-          <FaTimes />
+          <XMarkIcon className="w-5 h-5" />
         </button>
-        <img
-          src={src}
-          alt="Vista previa del producto"
-          className="w-full h-full object-contain"
-        />
-      </div>
+
+        <div className="bg-[#F0FCFF]/70 p-6 flex items-center justify-center min-h-[260px]">
+          <img
+            src={producto.imagen || "https://via.placeholder.com/400x300"}
+            alt={producto.nombre}
+            className="max-h-64 w-full object-contain"
+          />
+        </div>
+
+        <div className="p-6 sm:p-7 flex flex-col justify-between gap-4">
+          <div className="space-y-2.5">
+            {producto.categoria?.nombre && (
+              <span className="inline-block px-3 py-1 rounded-full bg-[#F0FCFF] border border-[#cde5f1] text-[10px] font-bold uppercase tracking-wider text-[#168387]">
+                {producto.categoria.nombre}
+              </span>
+            )}
+            <h3 className="text-xl font-bold text-[#031638] leading-snug">
+              {producto.nombre}
+            </h3>
+            <p className="text-2xl font-black bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] bg-clip-text text-transparent">
+              {money(producto.precio)}{" "}
+              <span className="text-xs font-bold text-slate-400">MXN</span>
+            </p>
+            <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">
+              {producto.descripcion || "Producto disponible en la tienda Darmax."}
+            </p>
+            {hasDims && (
+              <p className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 pt-1">
+                <TruckIcon className="w-4 h-4 text-[#288EB9] shrink-0" />
+                <span>
+                  Paquete de envío: {producto.pesoKg} kg ({producto.largoCm}×{producto.anchoCm}×{producto.altoCm} cm)
+                </span>
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2 pt-2">
+            <button
+              type="button"
+              disabled={stockEfectivo <= 0}
+              onClick={() => {
+                onAdd(producto);
+                onClose();
+              }}
+              className={`w-full py-3 rounded-full font-bold text-xs uppercase tracking-[0.14em] transition-all flex items-center justify-center gap-2 ${
+                stockEfectivo <= 0
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white shadow-md hover:brightness-105 cursor-pointer"
+              }`}
+            >
+              <ShoppingBagIcon className="w-4 h-4" />
+              <span>{stockEfectivo <= 0 ? "Agotado" : "Agregar al carrito"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onGoDetail(producto)}
+              className="w-full py-2.5 rounded-full border border-slate-200 text-[#031638] hover:border-[#288EB9] hover:text-[#288EB9] font-bold text-xs uppercase tracking-[0.12em] transition-colors cursor-pointer"
+            >
+              Ver ficha completa
+            </button>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
 
-/** ✅ Card NUEVA tipo "Flash Sales" (como la imagen) */
-function ProductCard({ p, stockEfectivo, badge, onVerMas, onAgregar, onQuickView }) {
-  const { toggleFavorite, isFavorite } = useFavorites();
+function ProductCard({ p, stockEfectivo, onVerMas, onAgregar, onQuickView }) {
+  const { toggleFavorite, isFavorite, canUseFavorites } = useFavorites();
   const price = Number(p.precio || 0);
-
-  // Descuento:
-  // 1) si tu API tiene p.descuento, lo usa
-  // 2) si no, intenta sacar % desde badge.text (ej "-35%" o "35%")
-  const discountPct =
-    p.descuento != null
-      ? Number(p.descuento)
-      : badge?.text
-      ? Number(String(badge.text).replace("%", "").replace("-", ""))
-      : null;
-
-  // Precio anterior:
-  // 1) si existe p.precio_anterior, lo usa
-  // 2) si no, lo calcula con el descuento
-  const oldPrice =
-    p.precio_anterior != null
+  const oldPriceRaw =
+    p.precioAnterior != null && Number(p.precioAnterior) > price
+      ? Number(p.precioAnterior)
+      : p.precio_anterior != null && Number(p.precio_anterior) > price
       ? Number(p.precio_anterior)
-      : discountPct
-      ? price / (1 - discountPct / 100)
       : null;
 
-  // Rating / reviews (si no vienen, usa defaults)
-  const rating = Math.min(5, Math.max(0, Number(p.rating ?? 4)));
-  const reviews = Number(p.reviews ?? 0);
+  const discountPct =
+    oldPriceRaw && price > 0
+      ? Math.max(1, Math.round(((oldPriceRaw - price) / oldPriceRaw) * 100))
+      : p.descuento != null && Number(p.descuento) > 0
+      ? Number(p.descuento)
+      : null;
+
+  const oldPrice =
+    oldPriceRaw ||
+    (discountPct && price > 0 ? price / (1 - discountPct / 100) : null);
+
+  const isFav = isFavorite(p.id);
+  const hasShippingDims =
+    Number(p.pesoKg) > 0 &&
+    Number(p.largoCm) > 0 &&
+    Number(p.anchoCm) > 0 &&
+    Number(p.altoCm) > 0;
 
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.45, ease }}
       onClick={() => onVerMas(p)}
-      className="
-        group cursor-pointer
-        rounded-2xl bg-white
-        shadow-sm hover:shadow-md
-        transition overflow-hidden
-        flex flex-col h-full
-      "
+      className={`group cursor-pointer rounded-[1.75rem] bg-white border shadow-sm hover:shadow-[0_18px_40px_rgba(40,142,185,0.12)] transition-all duration-300 overflow-hidden flex flex-col h-full ${
+        p.destacado
+          ? "border-[#288EB9]/45 ring-1 ring-[#288EB9]/15"
+          : "border-slate-200/80 hover:border-[#288EB9]/45"
+      }`}
     >
-      {/* Imagen + badge + iconos */}
-      <div className="relative p-4">
+      {/* Zona visual superior */}
+      <div className="relative bg-gradient-to-b from-[#F0FCFF]/85 to-slate-50/70 p-4 sm:p-5 border-b border-slate-100">
+        {/* Badges superiores izquierda estilo e-commerce */}
+        <div className="absolute top-3.5 left-3.5 z-10 flex flex-col items-start gap-1.5 max-w-[70%]">
+          {(p.destacado || p.etiquetaEspecial) && (
+            <div className="flex flex-wrap gap-1">
+              {p.destacado && (
+                <span className="px-2.5 py-0.5 rounded-md bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  ★ Destacado
+                </span>
+              )}
+              {p.etiquetaEspecial && (
+                <span className="px-2.5 py-0.5 rounded-md bg-[#031638] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  {p.etiquetaEspecial}
+                </span>
+              )}
+            </div>
+          )}
 
+          <div className="flex flex-wrap gap-1">
+            {p.categoria?.nombre && (
+              <span className="px-2.5 py-0.5 rounded-full bg-white/95 border border-[#cde5f1] text-[10px] font-bold uppercase tracking-wider text-[#168387] shadow-xs truncate max-w-full">
+                {p.categoria.nombre}
+              </span>
+            )}
+            {stockEfectivo <= 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">
+                Agotado
+              </span>
+            )}
+          </div>
+        </div>
 
-        {/* Iconos corazón + ojo */}
-        <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+        {/* Acciones rápidas derecha */}
+        <div className="absolute top-3.5 right-3.5 z-10 flex flex-col gap-2">
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               toggleFavorite(p.id);
             }}
-            className="
-              h-9 w-9 rounded-full
-              bg-white border border-gray-200
-              flex items-center justify-center
-              text-gray-800 hover:text-cyan-600
-              shadow-sm transition
-            "
-            aria-label="Favoritos"
-            title="Favoritos"
+            className="h-9 w-9 rounded-full bg-white/95 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-rose-500 hover:border-rose-200 shadow-sm transition-colors cursor-pointer"
+            aria-label={
+              !canUseFavorites
+                ? "Inicia sesión para añadir a favoritos"
+                : isFav
+                ? "Quitar de favoritos"
+                : "Guardar en favoritos"
+            }
+            title={
+              !canUseFavorites
+                ? "Inicia sesión para añadir a favoritos"
+                : isFav
+                ? "Quitar de favoritos"
+                : "Guardar en favoritos"
+            }
           >
-            {isFavorite(p.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
+            {isFav ? (
+              <HeartSolidIcon className="w-4 h-4 text-rose-500" />
+            ) : (
+              <HeartOutlineIcon className="w-4 h-4" />
+            )}
           </button>
 
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onQuickView(p);
             }}
-            className="
-              h-9 w-9 rounded-full
-              bg-white border border-gray-200
-              flex items-center justify-center
-              text-gray-800 hover:text-gray-950
-              shadow-sm transition
-            "
+            className="h-9 w-9 rounded-full bg-white/95 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#288EB9] hover:border-[#288EB9]/40 shadow-sm transition-colors cursor-pointer"
             aria-label="Vista rápida"
             title="Vista rápida"
           >
-            <FaEye />
+            <EyeIcon className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Imagen centrada */}
-        <div className="aspect-[4/3] w-full flex items-center justify-center">
+        <div className="aspect-[4/3] w-full flex items-center justify-center pt-4">
           <img
             src={p.imagen || "https://via.placeholder.com/400x300"}
             alt={p.nombre}
             loading="lazy"
-            className="max-h-full max-w-full object-contain"
+            className="max-h-full max-w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
             onError={(e) => {
               e.currentTarget.src = "https://via.placeholder.com/400x300";
             }}
           />
         </div>
+      </div>
 
-        {/* Botón negro */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onAgregar(p);
-          }}
-          disabled={stockEfectivo <= 0}
-          className={`
-            absolute bottom-4 left-4 right-4 h-11 rounded-md
-            font-extrabold text-sm
-            flex items-center justify-center gap-2
-            transition z-20
-            ${
+      {/* Información y CTA */}
+      <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+        <div>
+          <h3 className="text-sm sm:text-base font-bold text-[#031638] leading-snug line-clamp-2 group-hover:text-[#168387] transition-colors">
+            {p.nombre}
+          </h3>
+          {p.descripcion && (
+            <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+              {p.descripcion}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <div>
+            {oldPrice && (
+              <span className="text-xs font-semibold text-slate-400 line-through block leading-tight">
+                {money(oldPrice)} MXN
+              </span>
+            )}
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-xl sm:text-[22px] font-black text-[#031638] leading-none">
+                  {money(price)}
+                </span>
+                <span className="text-[11px] font-bold text-slate-400">MXN</span>
+                {discountPct && stockEfectivo > 0 && (
+                  <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                    {discountPct}% OFF
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            {stockEfectivo === 1 ? (
+              <span className="text-[10.5px] font-extrabold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                ¡Última unidad!
+              </span>
+            ) : stockEfectivo > 1 && stockEfectivo <= 5 ? (
+              <span className="text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                ¡Últimas {stockEfectivo} unidades!
+              </span>
+            ) : stockEfectivo > 5 ? (
+              <span className="text-[11px] font-bold text-emerald-700">
+                Stock disponible
+              </span>
+            ) : null}
+
+            {hasShippingDims && (
+              <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
+                <TruckIcon className="w-3.5 h-3.5 text-[#288EB9] shrink-0" />
+                <span>{p.pesoKg} kg</span>
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAgregar(p);
+            }}
+            disabled={stockEfectivo <= 0}
+            className={`w-full py-2.5 px-4 rounded-full font-bold text-xs uppercase tracking-[0.12em] flex items-center justify-center gap-2 transition-all duration-300 ${
               stockEfectivo <= 0
-                ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                : "bg-black text-white hover:bg-gray-900"
-            }
-            opacity-100 md:opacity-0 md:group-hover:opacity-100
-          `}
-          title="Agregar al carrito"
-        >
-          <FaCartPlus />
-          Agregar al carrito
-        </button>
-      </div>
-
-      {/* Info */}
-      <div className="px-4 pb-4 flex flex-col flex-1">
-        {/* Nombre */}
-        <h3 className="text-[13px] sm:text-[15px] font-extrabold text-gray-900 line-clamp-2">
-          {p.nombre}
-        </h3>
-
-        {/* Precios */}
-        <div className="mt-2 flex items-end gap-3">
-          <span className="text-[#24d4da] font-extrabold text-[15px] sm:text-[16px]">
-            {money(price)}
-          </span>
-
-          {oldPrice ? (
-            <span className="text-gray-400 font-bold line-through text-[13px] sm:text-[14px]">
-              {money(oldPrice)}
-            </span>
-          ) : null}
-        </div>
-
-
-
-        {/* Stock (abajo) */}
-        <div className="mt-3 text-[11px] font-bold text-gray-500">
-          {stockEfectivo <= 0
-            ? "Agotado"
-            : stockEfectivo <= 5
-            ? `¡Quedan ${stockEfectivo}!`
-            : null}
+                ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                : "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white shadow-sm hover:shadow-md hover:brightness-105 cursor-pointer"
+            }`}
+          >
+            <ShoppingBagIcon className="w-4 h-4" />
+            <span>{stockEfectivo <= 0 ? "Agotado" : "Agregar al carrito"}</span>
+          </button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
@@ -268,15 +390,14 @@ export default function Productos() {
   const navigate = useNavigate();
   const [paginaActual, setPaginaActual] = useState(1);
   const [loading, setLoading] = useState(() => !getCachedProductos());
-  const [modalImage, setModalImage] = useState(null);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("relevancia");
-
-  // UI/UX
+  const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [mostrarTodasCategorias, setMostrarTodasCategorias] = useState(false);
   const [mostrarFiltrosMobile, setMostrarFiltrosMobile] = useState(false);
-  const CATS_PREVIEW = 10;
+  const CATS_PREVIEW = 8;
 
   const productosPorPagina = 12;
   const { agregarProducto, carrito } = useCarrito();
@@ -287,10 +408,10 @@ export default function Productos() {
       try {
         const data = await getProductos();
         if (isMounted) {
-          setProductos(data);
+          setProductos(Array.isArray(data) ? data : []);
         }
       } catch (error) {
-        toast.error(error.message);
+        toast.error(error.message || "Error al cargar los productos.");
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -317,8 +438,7 @@ export default function Productos() {
     const set = new Set(
       (productosVisibles || []).map((p) => p.categoria?.nombre).filter(Boolean)
     );
-    const arr = Array.from(set);
-    arr.sort((a, b) => a.localeCompare(b));
+    const arr = Array.from(set).sort((a, b) => a.localeCompare(b));
     return ["Todas", ...arr];
   }, [productosVisibles]);
 
@@ -337,12 +457,23 @@ export default function Productos() {
         ? productosPorCategoria[categoriaActiva] || []
         : productosVisibles;
 
+    if (onlyFeatured) {
+      lista = lista.filter((p) => Boolean(p.destacado));
+    }
+
     if (searchTerm.trim()) {
       const t = searchTerm.toLowerCase();
-      lista = lista.filter((p) => (p.nombre || "").toLowerCase().includes(t));
+      lista = lista.filter(
+        (p) =>
+          (p.nombre || "").toLowerCase().includes(t) ||
+          (p.descripcion || "").toLowerCase().includes(t) ||
+          (p.categoria?.nombre || "").toLowerCase().includes(t)
+      );
     }
 
     const sorted = [...lista];
+    if (sortBy === "relevancia")
+      sorted.sort((a, b) => (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0));
     if (sortBy === "precio_asc")
       sorted.sort((a, b) => (a.precio || 0) - (b.precio || 0));
     if (sortBy === "precio_desc")
@@ -355,6 +486,7 @@ export default function Productos() {
     return sorted;
   }, [
     categoriaActiva,
+    onlyFeatured,
     productosPorCategoria,
     productosVisibles,
     searchTerm,
@@ -363,21 +495,21 @@ export default function Productos() {
 
   const totalPaginas =
     Math.ceil(productosFiltrados.length / productosPorPagina) || 1;
-
   const inicio = (paginaActual - 1) * productosPorPagina;
   const fin = inicio + productosPorPagina;
   const productosPaginados = productosFiltrados.slice(inicio, fin);
 
   useEffect(() => {
     setPaginaActual(1);
-  }, [categoriaActiva, searchTerm, sortBy]);
+  }, [categoriaActiva, onlyFeatured, searchTerm, sortBy]);
+
+  const getStockEfectivo = (producto) => {
+    const itemEnCarrito = carrito.find((item) => item.id === producto.id);
+    return (producto.stock ?? 0) - (itemEnCarrito ? itemEnCarrito.cantidad : 0);
+  };
 
   const handleAgregarCarrito = (producto) => {
-    const itemEnCarrito = carrito.find((item) => item.id === producto.id);
-    const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
-    const stockEfectivo = (producto.stock ?? 0) - cantidadEnCarrito;
-
-    if (stockEfectivo <= 0) {
+    if (getStockEfectivo(producto) <= 0) {
       toast.error("No hay más stock disponible para este producto.");
       return;
     }
@@ -390,19 +522,12 @@ export default function Productos() {
           alt={producto.nombre}
           className="h-8 w-8 rounded-full object-cover ring-2 ring-white"
         />
-        <span className="font-semibold">{producto.nombre}</span>
-        <span className="text-gray-500">añadido</span>
+        <span className="font-semibold text-sm">{producto.nombre} añadido</span>
       </div>
     );
   };
 
-  const handleVerMas = (producto) => {
-    navigate(`/producto/${producto.id}`);
-  };
-
-  const handleQuickView = (producto) => {
-    setModalImage(producto.imagen || "https://via.placeholder.com/400x300");
-  };
+  const handleVerMas = (producto) => navigate(`/producto/${producto.id}`);
 
   const cambiarPagina = (nuevaPagina) => {
     if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) {
@@ -422,364 +547,371 @@ export default function Productos() {
   );
 
   return (
-    <>
-      <Helmet>
-        <title>Productos - Darmax</title>
-        <meta
-          name="description"
-          content="Explora nuestra amplia gama de productos en Darmax."
-        />
-      </Helmet>
+    <div className="min-h-screen bg-[#fbfbfd] text-[#031638] selection:bg-[#1DB3BA] selection:text-white font-montserrat not-italic">
+      <SEO
+        title="Tienda de Productos, Filtros e Insumos | Darmax Agua"
+        description="Adquiere insumos, filtros, membranas, tapas y refacciones originales Darmax con envío nacional asegurado a todo México."
+        keywords="tienda darmax, insumos purificadora de agua, filtros osmosis inversa, refacciones vending agua, envío nacional darmax"
+        canonicalUrl="https://darmaxagua.com.mx/productos"
+      />
 
-      {modalImage && (
-        <ImageModal src={modalImage} onClose={() => setModalImage(null)} />
-      )}
+      <AnimatePresence>
+        {quickViewProduct && (
+          <QuickViewModal
+            producto={quickViewProduct}
+            stockEfectivo={getStockEfectivo(quickViewProduct)}
+            onClose={() => setQuickViewProduct(null)}
+            onAdd={handleAgregarCarrito}
+            onGoDetail={(prod) => {
+              setQuickViewProduct(null);
+              handleVerMas(prod);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
-      {/* 🌈 Fondo premium */}
-      <div className="min-h-screen bg-gradient-to-b from-[#f7fbfb] via-white to-white">
-        {/* HERO premium: Padding aumentado para la Navbar fija */}
-        <section className="max-w-7xl mx-auto pt-24 sm:pt-32 pb-6 px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-            {/* glow */}
-            <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#168387]/10 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#168387]/5 blur-3xl" />
+      {/* SECTION 1: HERO LUMINOSO DARMAX */}
+      <section className="relative pt-24 pb-8 sm:pt-28 sm:pb-12 overflow-hidden bg-white">
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <img
+            src="/img/fondo-nosotros-hero.webp"
+            alt="Fondo Tienda Darmax Agua"
+            className="w-full h-full object-cover object-center opacity-95"
+          />
+          <div
+            className="absolute -bottom-px inset-x-0 h-16 sm:h-24 bg-gradient-to-b from-transparent via-[#fbfbfd]/75 to-[#fbfbfd]"
+            aria-hidden="true"
+          />
+        </div>
 
-            <div className="relative p-6 sm:p-8">
-              <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-                <div className="max-w-2xl">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-xs font-extrabold text-gray-700">
-                    <span className="h-2 w-2 rounded-full bg-[#168387]" />
-                    Catálogo Darmax
-                  </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-10">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease }}
+            className="text-center max-w-4xl mx-auto"
+          >
+            <span className="text-[#168387] font-bold tracking-[0.2em] sm:tracking-[0.25em] text-xs sm:text-sm uppercase mb-3 block">
+              Tienda Darmax
+            </span>
 
-                  <h1 className="mt-4 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">
-                    Nuestros Productos
-                  </h1>
+            <h1 className="text-3xl sm:text-5xl md:text-[52px] font-bold tracking-tight leading-[1.16] mb-4 text-[#031638]">
+              Insumos y Refacciones{" "}
+              <span className="bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] bg-clip-text text-transparent inline-block pb-2 -mb-2">
+                Listos para Enviar
+              </span>
+            </h1>
 
-                  <p className="text-gray-600 mt-3 text-sm sm:text-base">
-                    Busca, filtra y ordena con una experiencia limpia y rápida.
-                    Encuentra lo ideal para tu hogar o negocio.
-                  </p>
-                </div>
+            <p className="text-slate-600 text-base sm:text-lg md:text-xl font-normal leading-relaxed max-w-2xl mx-auto">
+              Equipa y mantén tu negocio con consumibles originales, cartuchos y refacciones con envío nacional asegurado a todo México.
+            </p>
+          </motion.div>
 
-                {/* Stats */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-4 py-2 rounded-2xl bg-white border border-gray-200 shadow-sm text-sm font-extrabold text-gray-800">
-                    {productosFiltrados.length} resultados
-                  </span>
-
-                  <span className="px-4 py-2 rounded-2xl bg-white border border-gray-200 shadow-sm text-sm font-extrabold text-gray-800">
-                    {categoriaActiva}
-                  </span>
-
-                  {/* Botón filtros mobile */}
+          {/* Barra glass de búsqueda, orden y categorías */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.12, ease }}
+            className="mt-8 sm:mt-10 rounded-[1.75rem] bg-white/90 border border-[#c4eef5] backdrop-blur-md p-3 sm:p-4 shadow-[0_8px_28px_rgba(40,142,185,0.08)] space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div className="md:col-span-7 relative">
+                <MagnifyingGlassIcon className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Buscar filtro, cartucho, refacción o insumo..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-11 pr-10 py-3 rounded-full bg-[#F0FCFF]/70 border border-[#cde5f1] text-xs sm:text-sm font-semibold text-[#031638] placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#288EB9] focus:ring-2 focus:ring-[#288EB9]/20 transition-all"
+                />
+                {searchTerm && (
                   <button
-                    onClick={() => setMostrarFiltrosMobile(true)}
-                    className="md:hidden inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#168387] text-white font-extrabold shadow-sm hover:shadow transition active:scale-[0.98]"
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+                    aria-label="Limpiar búsqueda"
                   >
-                    <FaSlidersH />
-                    Filtros
+                    <XMarkIcon className="w-4 h-4" />
                   </button>
-                </div>
-              </div>
-
-              {/* Search + Sort (hero) */}
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-8 relative">
-                  <input
-                    type="text"
-                    placeholder="Buscar producto..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-11 pr-12 py-3.5 border border-gray-200 rounded-2xl text-sm bg-white shadow-sm focus:ring-2 focus:ring-[#168387] focus:border-transparent transition"
-                  />
-                  <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                  {searchTerm && (
-                    <button
-                      onClick={() => setSearchTerm("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-xl hover:bg-gray-100 text-gray-600"
-                      aria-label="Limpiar búsqueda"
-                    >
-                      <FaTimes />
-                    </button>
-                  )}
-                </div>
-
-                <div className="md:col-span-4">
-                  <div className="h-full inline-flex w-full items-center gap-2 px-4 py-3.5 rounded-2xl border border-gray-200 bg-white shadow-sm text-gray-700">
-                    <FaSortAmountDownAlt className="text-gray-400" />
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="bg-transparent text-sm outline-none w-full font-bold"
-                    >
-                      <option value="relevancia">Ordenar: Relevancia</option>
-                      <option value="precio_asc">Precio: menor a mayor</option>
-                      <option value="precio_desc">Precio: mayor a menor</option>
-                      <option value="nombre">Nombre: A-Z</option>
-                      <option value="stock">Stock: mayor</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Chips categorías (solo desktop) */}
-              <div className="mt-5 hidden md:block">
-                <div
-                  className="
-                    flex items-center gap-2
-                    overflow-x-auto whitespace-nowrap
-                    scroll-smooth
-                    [-ms-overflow-style:none] [scrollbar-width:none]
-                    [&::-webkit-scrollbar]:hidden
-                    py-1
-                  "
-                >
-                  {categoriasMostradas.map((cat) => {
-                    const active = cat === categoriaActiva;
-                    return (
-                      <button
-                        key={cat}
-                        onClick={() => setCategoriaActiva(cat)}
-                        className={`
-                          relative shrink-0
-                          px-4 py-2 rounded-full text-sm font-extrabold
-                          border transition
-                          focus:outline-none focus:ring-2 focus:ring-[#168387]/40
-                          ${
-                            active
-                              ? "bg-slate-900 text-white border-slate-900 shadow"
-                              : "bg-white text-gray-800 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                          }
-                        `}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {categorias.length > CATS_PREVIEW + 1 && (
-                  <div className="mt-3 flex items-center justify-between">
-                    <button
-                      onClick={() => setMostrarTodasCategorias((prev) => !prev)}
-                      className="text-sm font-extrabold text-[#168387] hover:text-[#005b5e] transition"
-                    >
-                      {mostrarTodasCategorias ? "Ver menos" : "Ver más"}
-                    </button>
-
-                    {categoriaActiva !== "Todas" && (
-                      <button
-                        onClick={() => setCategoriaActiva("Todas")}
-                        className="text-sm font-extrabold text-gray-600 hover:text-gray-900 transition"
-                      >
-                        Limpiar categoría
-                      </button>
-                    )}
-                  </div>
                 )}
               </div>
+
+              <div className="md:col-span-3">
+                <div className="flex items-center gap-2 px-4 py-3 rounded-full bg-[#F0FCFF]/70 border border-[#cde5f1] text-[#031638]">
+                  <ArrowsUpDownIcon className="w-4 h-4 text-[#168387] shrink-0" />
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="bg-transparent text-xs sm:text-sm font-bold outline-none w-full cursor-pointer"
+                  >
+                    <option value="relevancia">Orden: Relevancia</option>
+                    <option value="precio_asc">Precio: menor a mayor</option>
+                    <option value="precio_desc">Precio: mayor a menor</option>
+                    <option value="nombre">Nombre: A - Z</option>
+                    <option value="stock">Mayor disponibilidad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                <span className="px-3.5 py-2.5 rounded-full bg-slate-100/90 text-xs font-bold text-[#031638] whitespace-nowrap">
+                  {productosFiltrados.length}{" "}
+                  {productosFiltrados.length === 1 ? "producto" : "productos"}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setMostrarFiltrosMobile(true)}
+                  className="lg:hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer"
+                >
+                  <AdjustmentsHorizontalIcon className="w-4 h-4" />
+                  <span>Categorías</span>
+                </button>
+              </div>
             </div>
+
+            {/* Pills rápidas de categoría en escritorio */}
+            <div className="hidden md:flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setOnlyFeatured((prev) => !prev)}
+                className={`px-3.5 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+                  onlyFeatured
+                    ? "bg-[#031638] text-white shadow-sm"
+                    : "bg-amber-50 text-amber-800 border border-amber-200 hover:border-amber-400"
+                }`}
+              >
+                ★ Destacados
+              </button>
+
+              {categoriasMostradas.map((cat) => {
+                const active = cat === categoriaActiva;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoriaActiva(cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+                      active
+                        ? "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white shadow-sm"
+                        : "bg-[#F0FCFF]/80 text-[#031638] border border-[#cde5f1] hover:border-[#288EB9] hover:text-[#288EB9]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+
+              {categorias.length > CATS_PREVIEW + 1 && (
+                <button
+                  type="button"
+                  onClick={() => setMostrarTodasCategorias((prev) => !prev)}
+                  className="px-3 py-1.5 text-[11px] font-bold text-[#168387] hover:text-[#031638] transition-colors cursor-pointer"
+                >
+                  {mostrarTodasCategorias ? "Ver menos" : "Ver todas"}
+                </button>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Franja de confianza de envíos */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <TruckIcon className="w-4 h-4 text-[#168387]" />
+              Envío asegurado a todo México
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckBadgeIcon className="w-4 h-4 text-[#168387]" />
+              Insumos y refacciones garantizadas
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ChatBubbleLeftRightIcon className="w-4 h-4 text-[#168387]" />
+              Soporte técnico directo
+            </span>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Layout: sidebar categorías (desktop) + grid */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-            {/* Sidebar (desktop) */}
-            <aside className="hidden md:block md:col-span-3">
-              <div className="sticky top-20 space-y-4">
-                <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-5">
-                  <p className="text-sm font-extrabold text-gray-900">
+      {/* SECTION 2: SIDEBAR DE CATEGORÍAS + CATÁLOGO */}
+      <section className="pb-20 pt-4 sm:pt-6">
+        <div className="max-w-7xl mx-auto px-5 sm:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+            {/* Sidebar Desktop */}
+            <aside className="hidden lg:block lg:col-span-3">
+              <div className="sticky top-28 space-y-5">
+                <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-sm">
+                  <h2 className="text-xs font-black uppercase tracking-[0.2em] text-[#168387]">
                     Categorías
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Elige una para filtrar rápido.
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1 mb-4">
+                    Explora por tipo de insumo o refacción.
                   </p>
 
-                  <div className="mt-4 space-y-2">
+                  <div className="space-y-1.5">
                     {categorias.map((cat) => {
                       const active = cat === categoriaActiva;
+                      const count =
+                        cat === "Todas"
+                          ? productosVisibles.length
+                          : (productosPorCategoria[cat] || []).length;
+
                       return (
                         <button
                           key={cat}
+                          type="button"
                           onClick={() => setCategoriaActiva(cat)}
-                          className={`
-                            w-full text-left px-4 py-3 rounded-2xl
-                            border transition font-extrabold text-sm
-                            ${
-                              active
-                                ? "bg-[#24d4da]/15 border-[#24d4da]/30 text-[#007377]"
-                                : "bg-white border-gray-200 text-gray-800 hover:bg-gray-50"
-                            }
-                          `}
+                          className={`w-full text-left px-4 py-2.5 rounded-2xl border transition-all text-xs font-bold flex items-center justify-between gap-2 cursor-pointer ${
+                            active
+                              ? "bg-[#F0FCFF] border-[#288EB9]/45 text-[#168387] shadow-2xs"
+                              : "bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200"
+                          }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="truncate">{cat}</span>
-                            {active && (
-                              <span className="text-[11px] px-2 py-1 rounded-full bg-white border border-gray-200">
-                                Activa
-                              </span>
-                            )}
-                          </div>
+                          <span className="truncate">{cat}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              active
+                                ? "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {count}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-5">
-                  <p className="text-sm font-extrabold text-gray-900">
-                    Tips rápidos
+                {/* Tarjeta puente hacia Configurador de Equipos */}
+                <div className="rounded-[2rem] bg-gradient-to-br from-[#031638] via-[#0d3550] to-[#168387] text-white p-6 shadow-lg relative overflow-hidden">
+                  <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#5eead4] mb-2">
+                    <SparklesIcon className="w-3.5 h-3.5" />
+                    ¿Buscas planta completa?
+                  </span>
+                  <h3 className="text-base font-bold leading-snug mb-2">
+                    Configura tu vending o purificadora
+                  </h3>
+                  <p className="text-xs text-slate-200/90 leading-relaxed mb-4">
+                    Cotiza tu equipo a medida y aplica cupones promocionales directamente.
                   </p>
-                  <ul className="mt-3 space-y-2 text-xs text-gray-600">
-                    <li className="flex gap-2">
-                      <span className="mt-1 h-2 w-2 rounded-full bg-[#24d4da]" />
-                      Usa búsqueda para encontrar por nombre.
-                    </li>
-                    <li className="flex gap-2">
-                      <span className="mt-1 h-2 w-2 rounded-full bg-[#24d4da]" />
-                      Ordena por precio o stock.
-                    </li>
-                    <li className="flex gap-2">
-                      <span className="mt-1 h-2 w-2 rounded-full bg-[#24d4da]" />
-                      Toca una tarjeta para ver detalles.
-                    </li>
-                  </ul>
+                  <Link
+                    to="/#catalogo"
+                    className="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-full bg-white text-[#031638] hover:bg-[#F0FCFF] text-xs font-bold uppercase tracking-wider transition-colors"
+                  >
+                    Ir al configurador
+                  </Link>
                 </div>
               </div>
             </aside>
 
-            {/* Main */}
-            <main className="md:col-span-9">
+            {/* Catálogo principal */}
+            <div className="lg:col-span-9">
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-8">
-                  {Array.from({ length: 12 }).map((_, i) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {Array.from({ length: 9 }).map((_, i) => (
                     <SkeletonCard key={i} />
                   ))}
                 </div>
               ) : (
                 <>
-                  {/* Barra “estado” */}
-                  <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {searchTerm && (
-                        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-extrabold text-gray-700 shadow-sm">
-                          Búsqueda:{" "}
-                          <span className="font-black">{searchTerm}</span>
-                          <button
-                            onClick={() => setSearchTerm("")}
-                            className="p-1 rounded-full hover:bg-gray-100"
-                            aria-label="Quitar búsqueda"
-                          >
-                            <FaTimes />
-                          </button>
-                        </span>
-                      )}
-                      {categoriaActiva !== "Todas" && (
-                        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-extrabold text-gray-700 shadow-sm">
-                          Categoría:{" "}
-                          <span className="font-black">{categoriaActiva}</span>
-                          <button
-                            onClick={() => setCategoriaActiva("Todas")}
-                            className="p-1 rounded-full hover:bg-gray-100"
-                            aria-label="Quitar categoría"
-                          >
-                            <FaTimes />
-                          </button>
-                        </span>
-                      )}
-                    </div>
+                  {/* Filtros activos + página */}
+                  {(searchTerm || categoriaActiva !== "Todas" || totalPaginas > 1) && (
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {searchTerm && (
+                          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#cde5f1] text-xs font-bold text-[#031638] shadow-xs">
+                            Búsqueda: <span className="text-[#168387]">{searchTerm}</span>
+                            <button
+                              type="button"
+                              onClick={() => setSearchTerm("")}
+                              className="p-0.5 rounded-full hover:bg-slate-100"
+                              aria-label="Quitar búsqueda"
+                            >
+                              <XMarkIcon className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        )}
+                        {categoriaActiva !== "Todas" && (
+                          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#cde5f1] text-xs font-bold text-[#031638] shadow-xs">
+                            Categoría: <span className="text-[#168387]">{categoriaActiva}</span>
+                            <button
+                              type="button"
+                              onClick={() => setCategoriaActiva("Todas")}
+                              className="p-0.5 rounded-full hover:bg-slate-100"
+                              aria-label="Quitar categoría"
+                            >
+                              <XMarkIcon className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="text-xs text-gray-500 font-bold">
-                      Página{" "}
-                      <span className="text-gray-900">{paginaActual}</span> de{" "}
-                      <span className="text-gray-900">{totalPaginas}</span>
+                      <div className="text-xs text-slate-500 font-semibold">
+                        Página <strong className="text-[#031638]">{paginaActual}</strong> de{" "}
+                        <strong className="text-[#031638]">{totalPaginas}</strong>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {productosFiltrados.length === 0 ? (
-                    <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center shadow-sm">
-                      <div className="mx-auto h-12 w-12 rounded-2xl bg-[#24d4da]/15 flex items-center justify-center">
-                        <FaSearch className="text-[#007377]" />
+                    <div className="rounded-[2rem] border border-slate-200/80 bg-white p-10 sm:p-14 text-center shadow-sm">
+                      <div className="mx-auto h-14 w-14 rounded-2xl bg-[#F0FCFF] border border-[#cde5f1] flex items-center justify-center">
+                        <MagnifyingGlassIcon className="w-6 h-6 text-[#168387]" />
                       </div>
-                      <p className="mt-4 text-2xl font-extrabold text-gray-900">
+                      <h3 className="mt-4 text-xl sm:text-2xl font-bold text-[#031638]">
                         No se encontraron productos
+                      </h3>
+                      <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
+                        Prueba limpiando los filtros o escribiendo otro término. Si necesitas una pieza especial, también puedes escribirnos en Contacto.
                       </p>
-                      <p className="mt-2 text-gray-600">
-                        Prueba con otra categoría o término de búsqueda.
-                      </p>
-                      <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+                      <div className="mt-6 flex flex-wrap gap-3 justify-center">
                         {searchTerm && (
                           <button
+                            type="button"
                             onClick={() => setSearchTerm("")}
-                            className="px-6 py-3 rounded-2xl bg-[#24d4da] text-white font-extrabold hover:bg-[#007377] transition active:scale-[0.98]"
+                            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer"
                           >
                             Limpiar búsqueda
                           </button>
                         )}
                         {categoriaActiva !== "Todas" && (
                           <button
+                            type="button"
                             onClick={() => setCategoriaActiva("Todas")}
-                            className="px-6 py-3 rounded-2xl bg-white border border-gray-200 text-gray-900 font-extrabold hover:bg-gray-50 transition active:scale-[0.98]"
+                            className="px-6 py-2.5 rounded-full bg-white border border-slate-200 text-[#031638] text-xs font-bold uppercase tracking-wider hover:bg-slate-50 cursor-pointer"
                           >
-                            Quitar categoría
+                            Ver todas las categorías
                           </button>
                         )}
                       </div>
                     </div>
                   ) : (
                     <>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-8">
-                        {productosPaginados.map((p) => {
-                          const itemEnCarrito = carrito.find(
-                            (item) => item.id === p.id
-                          );
-                          const cantidadEnCarrito = itemEnCarrito
-                            ? itemEnCarrito.cantidad
-                            : 0;
-                          const stockEfectivo = (p.stock ?? 0) - cantidadEnCarrito;
-
-                          // OJO: tu badge original era de stock. Para el % de descuento,
-                          // si tu API NO trae descuento, este fallback dará -35% cuando haya stock.
-                          const badge =
-                            stockEfectivo <= 0
-                              ? { text: "Agotado", cls: "bg-gray-900 text-white" }
-                              : { text: "-35%", cls: "bg-red-600 text-white" };
-
-                          return (
-                            <ProductCard
-                              key={p.id}
-                              p={p}
-                              stockEfectivo={stockEfectivo}
-                              badge={badge}
-                              onVerMas={handleVerMas}
-                              onAgregar={handleAgregarCarrito}
-                              onQuickView={handleQuickView}
-                            />
-                          );
-                        })}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {productosPaginados.map((p) => (
+                          <ProductCard
+                            key={p.id}
+                            p={p}
+                            stockEfectivo={getStockEfectivo(p)}
+                            onVerMas={handleVerMas}
+                            onAgregar={handleAgregarCarrito}
+                            onQuickView={setQuickViewProduct}
+                          />
+                        ))}
                       </div>
 
-                      {/* PAGINACIÓN PRO */}
                       {totalPaginas > 1 && (
-                        <div className="mt-12 flex flex-col items-center gap-4">
-                          <div className="inline-flex items-center gap-2 rounded-3xl border border-gray-200 bg-white shadow-sm px-3 py-2">
+                        <div className="mt-12 flex flex-col items-center gap-3">
+                          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#cde5f1] bg-white shadow-sm px-2.5 py-2">
                             <button
+                              type="button"
                               onClick={() => cambiarPagina(paginaActual - 1)}
                               disabled={paginaActual === 1}
-                              className="
-                                h-11 w-11 rounded-2xl
-                                border border-gray-200
-                                bg-white
-                                hover:bg-gray-50
-                                disabled:opacity-50 disabled:hover:bg-white
-                                flex items-center justify-center
-                                transition
-                              "
+                              className="h-9 w-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
                               aria-label="Página anterior"
                             >
-                              <FaChevronLeft size={16} />
+                              <ChevronLeftIcon className="w-4 h-4" />
                             </button>
 
                             <div className="flex items-center gap-1">
@@ -787,26 +919,21 @@ export default function Productos() {
                                 v === "…" ? (
                                   <span
                                     key={`dots-${idx}`}
-                                    className="px-2 text-gray-400 font-black"
+                                    className="px-2 text-slate-400 font-bold text-xs"
                                   >
                                     …
                                   </span>
                                 ) : (
                                   <button
                                     key={v}
+                                    type="button"
                                     onClick={() => cambiarPagina(v)}
-                                    className={`
-                                      h-11 min-w-[44px] px-3 rounded-2xl
-                                      border text-sm font-extrabold transition
-                                      ${
-                                        paginaActual === v
-                                          ? "bg-gray-900 border-gray-900 text-white shadow"
-                                          : "bg-white border-gray-200 text-gray-900 hover:bg-gray-50"
-                                      }
-                                    `}
-                                    aria-current={
-                                      paginaActual === v ? "page" : undefined
-                                    }
+                                    className={`h-9 min-w-[36px] px-3 rounded-full text-xs font-bold transition cursor-pointer ${
+                                      paginaActual === v
+                                        ? "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white shadow-sm"
+                                        : "bg-white text-[#031638] hover:bg-[#F0FCFF]"
+                                    }`}
+                                    aria-current={paginaActual === v ? "page" : undefined}
                                   >
                                     {v}
                                   </button>
@@ -815,33 +942,22 @@ export default function Productos() {
                             </div>
 
                             <button
+                              type="button"
                               onClick={() => cambiarPagina(paginaActual + 1)}
                               disabled={paginaActual === totalPaginas}
-                              className="
-                                h-11 w-11 rounded-2xl
-                                border border-gray-200
-                                bg-white
-                                hover:bg-gray-50
-                                disabled:opacity-50 disabled:hover:bg-white
-                                flex items-center justify-center
-                                transition
-                              "
+                              className="h-9 w-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
                               aria-label="Página siguiente"
                             >
-                              <FaChevronRight size={16} />
+                              <ChevronRightIcon className="w-4 h-4" />
                             </button>
                           </div>
 
-                          <div className="text-xs text-gray-500 font-bold">
+                          <div className="text-xs text-slate-500 font-medium">
                             Mostrando{" "}
-                            <span className="text-gray-900">
-                              {inicio + 1}-
-                              {Math.min(fin, productosFiltrados.length)}
-                            </span>{" "}
-                            de{" "}
-                            <span className="text-gray-900">
-                              {productosFiltrados.length}
-                            </span>
+                            <strong className="text-[#031638]">
+                              {inicio + 1}–{Math.min(fin, productosFiltrados.length)}
+                            </strong>{" "}
+                            de <strong className="text-[#031638]">{productosFiltrados.length}</strong>
                           </div>
                         </div>
                       )}
@@ -849,75 +965,88 @@ export default function Productos() {
                   )}
                 </>
               )}
-            </main>
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* MODAL filtros (mobile) */}
+      {/* Modal de categorías en móvil */}
+      <AnimatePresence>
         {mostrarFiltrosMobile && (
-          <div className="fixed inset-0 z-50 md:hidden">
-            <div
-              className="absolute inset-0 bg-black/40"
+          <div className="fixed inset-0 z-[70] lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs"
               onClick={() => setMostrarFiltrosMobile(false)}
             />
-            <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white border-t border-gray-200 shadow-2xl p-5">
-              <div className="flex items-center justify-between">
-                <p className="text-base font-extrabold text-gray-900">Filtros</p>
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.25, ease }}
+              className="absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-white border-t border-slate-200 shadow-2xl p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-base font-bold text-[#031638]">Filtrar por categoría</p>
                 <button
+                  type="button"
                   onClick={() => setMostrarFiltrosMobile(false)}
-                  className="h-10 w-10 rounded-2xl border border-gray-200 flex items-center justify-center hover:bg-gray-50"
-                  aria-label="Cerrar"
+                  className="h-9 w-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600"
+                  aria-label="Cerrar filtros"
                 >
-                  <FaTimes />
+                  <XMarkIcon className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="mt-4">
-                <p className="text-sm font-extrabold text-gray-900">Categorías</p>
-                <div className="mt-3 max-h-56 overflow-auto space-y-2 pr-1">
-                  {categorias.map((cat) => {
-                    const active = cat === categoriaActiva;
-                    return (
-                      <button
-                        key={cat}
-                        onClick={() => setCategoriaActiva(cat)}
-                        className={`
-                          w-full text-left px-4 py-3 rounded-2xl border transition font-extrabold text-sm
-                          ${
-                            active
-                              ? "bg-[#24d4da]/15 border-[#24d4da]/30 text-[#007377]"
-                              : "bg-white border-gray-200 text-gray-800 hover:bg-gray-50"
-                          }
-                        `}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => {
-                      setCategoriaActiva("Todas");
-                      setSearchTerm("");
-                    }}
-                    className="px-4 py-3 rounded-2xl border border-gray-200 bg-white text-gray-900 font-extrabold hover:bg-gray-50 transition active:scale-[0.98]"
-                  >
-                    Limpiar
-                  </button>
-                  <button
-                    onClick={() => setMostrarFiltrosMobile(false)}
-                    className="px-4 py-3 rounded-2xl bg-[#24d4da] text-white font-extrabold hover:bg-[#007377] transition active:scale-[0.98]"
-                  >
-                    Aplicar
-                  </button>
-                </div>
+              <div className="max-h-64 overflow-auto space-y-2 pr-1">
+                {categorias.map((cat) => {
+                  const active = cat === categoriaActiva;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setCategoriaActiva(cat);
+                        setMostrarFiltrosMobile(false);
+                      }}
+                      className={`w-full text-left px-4 py-3 rounded-2xl border transition text-xs font-bold uppercase tracking-wider ${
+                        active
+                          ? "bg-[#F0FCFF] border-[#288EB9]/45 text-[#168387]"
+                          : "bg-white border-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoriaActiva("Todas");
+                    setSearchTerm("");
+                    setMostrarFiltrosMobile(false);
+                  }}
+                  className="py-3 rounded-full border border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-700"
+                >
+                  Limpiar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMostrarFiltrosMobile(false)}
+                  className="py-3 rounded-full bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white text-xs font-bold uppercase tracking-wider"
+                >
+                  Aplicar
+                </button>
+              </div>
+            </motion.div>
           </div>
         )}
-      </div>
-    </>
+      </AnimatePresence>
+    </div>
   );
 }

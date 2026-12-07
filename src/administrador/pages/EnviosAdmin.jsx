@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 // Mapeo de estados de Skydropx a colores y etiquetas legibles
 const statusConfig = {
@@ -25,7 +26,7 @@ const EnviosAdmin = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/api/shipping/shipments`);
+      const res = await adminFetch(`${API_URL}/api/shipping/shipments`);
       const data = await res.json();
       if (!res.ok || !data.ok) {
         throw new Error(data.error || data.detail || "Error al cargar los envíos desde Skydropx.");
@@ -67,7 +68,7 @@ const EnviosAdmin = () => {
     }
     setResendingEmail(orderId);
     try {
-      const res = await fetch(`${API_URL}/api/orderEmail/resend-confirmation`, {
+      const res = await adminFetch(`${API_URL}/api/orderEmail/resend-confirmation`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId }),

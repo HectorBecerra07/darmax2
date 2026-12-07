@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 
 const CategoriasAdmin = () => {
   const [categorias, setCategorias] = useState([]);
@@ -40,7 +41,7 @@ const CategoriasAdmin = () => {
     const method = editando ? "PUT" : "POST";
 
     try {
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nombre: nombre.trim() }),
@@ -73,7 +74,7 @@ const CategoriasAdmin = () => {
     }
     const toastId = toast.loading("Eliminando...");
     try {
-      const res = await fetch(`${API_URL}/api/categorias/${id}`, { method: "DELETE" });
+      const res = await adminFetch(`${API_URL}/api/categorias/${id}`, { method: "DELETE" });
       
       if (!res.ok) {
         const errorData = await res.json();

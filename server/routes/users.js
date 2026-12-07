@@ -31,11 +31,26 @@ router.get("/me", authMiddleware, async (req, res) => {
 
 // PUT /api/users/me
 router.put("/me", authMiddleware, async (req, res) => {
-  const { calle, colonia, codigoPostal, ciudad, estadoEnvio, pais } = req.body;
+  const { name, telefono, calle, colonia, codigoPostal, ciudad, estadoEnvio, pais } = req.body || {};
+
+  if (name !== undefined && !String(name).trim()) {
+    return res.status(400).json({ message: "El nombre no puede estar vacío." });
+  }
+
+  const updateData = {};
+  if (name !== undefined) updateData.name = String(name).trim();
+  if (telefono !== undefined) updateData.telefono = String(telefono).trim() || null;
+  if (calle !== undefined) updateData.calle = String(calle).trim() || null;
+  if (colonia !== undefined) updateData.colonia = String(colonia).trim() || null;
+  if (codigoPostal !== undefined) updateData.codigoPostal = String(codigoPostal).trim() || null;
+  if (ciudad !== undefined) updateData.ciudad = String(ciudad).trim() || null;
+  if (estadoEnvio !== undefined) updateData.estadoEnvio = String(estadoEnvio).trim() || null;
+  if (pais !== undefined) updateData.pais = String(pais).trim() || "México";
+
   try {
     const updatedUser = await prisma.user.update({
       where: { id: req.userId },
-      data: { calle, colonia, codigoPostal, ciudad, estadoEnvio, pais },
+      data: updateData,
     });
     const { passwordHash: _, ...userWithoutPassword } = updatedUser;
     res.json(userWithoutPassword);

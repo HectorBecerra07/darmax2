@@ -1,6 +1,7 @@
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
+import { clearAdminSession } from "../utils/adminAuth";
 import "./SidebarAdmin.css";
 
 const SidebarAdmin = ({ collapsed, theme, setTheme }) => {
@@ -8,7 +9,7 @@ const SidebarAdmin = ({ collapsed, theme, setTheme }) => {
   const nombreAdmin = localStorage.getItem("adminNombre") || "Administrador";
 
   const handleCerrarSesion = () => {
-    localStorage.removeItem("adminNombre");
+    clearAdminSession();
     navigate("/admin/login");
   };
   

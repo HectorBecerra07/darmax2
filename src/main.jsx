@@ -13,14 +13,14 @@ initVersionChecker();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <UserProvider>
-      <CarritoProvider>
-        <FavoritesProvider>
-          <BrowserRouter>
+    <BrowserRouter>
+      <UserProvider>
+        <CarritoProvider>
+          <FavoritesProvider>
             <App />
-          </BrowserRouter>
-        </FavoritesProvider>
-      </CarritoProvider>
-    </UserProvider>
+          </FavoritesProvider>
+        </CarritoProvider>
+      </UserProvider>
+    </BrowserRouter>
   </React.StrictMode>
 );

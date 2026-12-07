@@ -2,6 +2,16 @@ import express from "express";
 import { skydropxProRequest } from "../utils/skydropx.js";
 import { sendOrderConfirmationEmail } from "./orderEmail.js";
 import prisma from "../prisma.js";
+import adminAuthMiddleware from "../middleware/adminAuth.js";
+import {
+  buildSkydropxQuotationParcels,
+  buildSkydropxShipmentPackages,
+} from "../utils/skydropxParcels.js";
+import {
+  normalizeCartItems,
+  resolveCartFromDb,
+  signShippingRateToken,
+} from "../utils/checkoutSecurity.js";
 
 const router = express.Router();
 
@@ -73,7 +83,10 @@ export async function createSkydropxLabel(pedidoId) {
 
   const pedido = await prisma.pedido.findUnique({
     where: { id: Number(pedidoId) },
-    include: { envio: true },
+    include: {
+      envio: true,
+      productos: { include: { producto: true } },
+    },
   });
 
   if (!pedido) throw new Error("Pedido no encontrado");
@@ -109,12 +122,7 @@ export async function createSkydropxLabel(pedidoId) {
     email: pedido.clienteEmail,
     reference: truncate30(`Orden ${pedido.orden || pedido.id}`),
   };
-  const packages = [{
-    package_number: 1, package_protected: false,
-    declared_value: Number(pedido.total || 0),
-    consignment_note: process.env.SKYDROPX_CONSIGNMENT_NOTE,
-    package_type: process.env.SKYDROPX_PACKAGE_TYPE,
-  }];
+  const packages = buildSkydropxShipmentPackages(pedido);
   const shipmentBody = {
     shipment: {
       rate_id: pedido.envio.rateId, printing_format: "standard",
@@ -155,10 +163,10 @@ export async function createSkydropxLabel(pedidoId) {
           },
         });
 
-        // Enviar correo de confirmación con los datos de envío actualizados
+        // Enviar notificación con los datos de guía y rastreo actualizados
         if (pedido.orden) {
-          console.log(`📧 Intentando enviar correo para la orden ${pedido.orden}...`);
-          await sendOrderConfirmationEmail(pedido.orden);
+          console.log(`📧 Enviando guía de rastreo para la orden ${pedido.orden}...`);
+          await sendOrderConfirmationEmail(pedido.orden, { isTrackingUpdate: true });
         } else {
           console.warn(`⚠️ No se pudo enviar correo para el pedido ${pedido.id} porque no tiene un número de orden (orden).`);
         }
@@ -181,7 +189,7 @@ export async function createSkydropxLabel(pedidoId) {
  * 🔹 POST /api/shipping/create-label (Refactorizado)
  * Llama a la nueva función exportable para mantener compatibilidad.
  */
-router.post("/create-label", async (req, res) => {
+router.post("/create-label", adminAuthMiddleware, async (req, res) => {
   try {
     const { pedidoId } = req.body;
     const envioActualizado = await createSkydropxLabel(pedidoId);
@@ -201,7 +209,7 @@ router.post("/create-label", async (req, res) => {
  * 3. Si la guía ya está lista, actualiza la BD local.
  * 4. Devuelve la lista completa y actualizada desde la BD.
  */
-router.get("/shipments", async (req, res) => {
+router.get("/shipments", adminAuthMiddleware, async (req, res) => {
   try {
     // 1. Obtener envíos de la BD que podrían necesitar actualización
     const localEnvíos = await prisma.envio.findMany({
@@ -276,7 +284,7 @@ router.get("/shipments", async (req, res) => {
   }
 });
 
-// Mantengo la ruta de cotizar por si se usa en otra parte.
+// Cotización de envío en Skydropx calculando cajas reales desde BD cuando vienen cartItems
 router.post("/cotizar", async (req, res) => {
   try {
     const MAIN_PROVIDERS = ["Paquetexpress", "FedEx", "Estafeta", "99minutos.com", "DHL"];
@@ -287,11 +295,34 @@ router.post("/cotizar", async (req, res) => {
       area_level2: process.env.SKYDROPX_SHIPPER_CITY,
       area_level3: process.env.SKYDROPX_SHIPPER_SECTOR,
     };
-    const { address_to, parcels } = req.body;
-    if (!address_from.postal_code || !address_to || !parcels) {
-      return res.status(400).json({ error: "Faltan datos de origen, destino o paquetes." });
+    const { address_to, parcels: rawParcels, cartItems } = req.body;
+
+    if (!address_from.postal_code || !address_to) {
+      return res.status(400).json({ error: "Faltan datos de origen o destino." });
     }
-    const requestBody = { quotation: { address_from, address_to, parcels } };
+
+    let finalParcels = Array.isArray(rawParcels) ? rawParcels : [];
+    let parcelMeta = null;
+    let cartSignature = "";
+
+    if (Array.isArray(cartItems) && cartItems.length > 0) {
+      const normalized = normalizeCartItems(cartItems);
+      const cartData = await resolveCartFromDb(prisma, normalized, { checkStock: true });
+      cartSignature = cartData.cartSignature;
+
+      const built = buildSkydropxQuotationParcels(cartData.resolvedItems);
+      finalParcels = built.parcels;
+      parcelMeta = {
+        ...built.summary,
+        missingDimensions: built.missingDimensions,
+      };
+    }
+
+    if (!finalParcels || finalParcels.length === 0) {
+      return res.status(400).json({ error: "Faltan paquetes o productos válidos para cotizar." });
+    }
+
+    const requestBody = { quotation: { address_from, address_to, parcels: finalParcels } };
     const data = await skydropxProRequest("POST", "/api/v1/quotations", requestBody);
     let rates = (data.rates || []).map((r) => ({
       id: r.id,
@@ -301,13 +332,38 @@ router.post("/cotizar", async (req, res) => {
       total: Number(r.total || r.amount || 0),
       currency: r.currency_code || "MXN",
     }));
-    rates = rates.filter((r) => r.total > 0 && MAIN_PROVIDERS.includes(r.provider)).sort((a, b) => a.total - b.total);
-    return res.json({ quotationId: data.id || null, rates, rawCount: (data.rates || []).length });
+    rates = rates
+      .filter((r) => r.total > 0 && MAIN_PROVIDERS.includes(r.provider))
+      .sort((a, b) => a.total - b.total)
+      .map((r) => ({
+        ...r,
+        rateToken: cartSignature
+          ? signShippingRateToken({
+              quotationId: data.id || null,
+              rateId: r.id,
+              provider: r.provider,
+              service: r.service,
+              days: r.days,
+              total: r.total,
+              postalCode: address_to.postal_code,
+              cartSignature,
+            })
+          : null,
+      }));
+    return res.json({
+      quotationId: data.id || null,
+      rates,
+      rawCount: (data.rates || []).length,
+      parcelMeta,
+    });
   } catch (error) {
-    const status = error.response?.status || 500;
-    const detail = error.response?.data || String(error);
+    const status = error.statusCode || error.response?.status || 500;
+    const detail = error.response?.data || String(error.message || error);
     console.error("❌ Error al cotizar envío:", status, detail);
-    return res.status(status).json({ error: "Error al cotizar envío", detail });
+    return res.status(status).json({
+      error: error.statusCode ? error.message : "Error al cotizar envío",
+      ...(process.env.NODE_ENV !== "production" && { detail }),
+    });
   }
 });
 

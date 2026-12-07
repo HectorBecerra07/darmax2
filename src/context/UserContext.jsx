@@ -84,6 +84,11 @@ export const UserProvider = ({ children }) => {
     }, 2500); // Debe coincidir con la duración de la pantalla de despedida
   };
 
+  const updateUserProfile = (updatedUser) => {
+    if (!updatedUser) return;
+    setUser(updatedUser);
+  };
+
   const value = {
     user,
     token,
@@ -92,6 +97,7 @@ export const UserProvider = ({ children }) => {
     isLoggingOut,
     loggedOutUserName,
     setUser: login,
+    updateUserProfile,
     login,
     logout,
   };

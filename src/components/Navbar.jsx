@@ -12,6 +12,7 @@ import { useUser } from "../context/UserContext";
 import { useSettings } from "../context/SettingsContext";
 import CarritoLateral from "./CarritoLateral";
 import ShatterLogo from "./ShatterLogo";
+import { FEATURE_FLAGS } from "../config/featureFlags";
 
 /* --- Temas Dinámicos por Ruta --- */
 const PATH_THEMES = {
@@ -83,7 +84,7 @@ function SnakePillLink({
         setIsHovered(true);
       }}
       onMouseLeave={() => setIsHovered(false)}
-      className={`px-4 lg:px-5 py-2 rounded-full font-bold transition-all duration-300 text-[10.5px] lg:text-[11px] tracking-[0.16em] uppercase whitespace-nowrap relative ${
+      className={`px-3.5 lg:px-4 py-2 rounded-full font-bold transition-all duration-300 text-[10.5px] lg:text-[11px] tracking-[0.15em] uppercase whitespace-nowrap relative ${
         isActive ? `${activeBgClass} opacity-100` : "opacity-70 hover:opacity-100"
       }`}
       style={isActive && currentTheme ? accentStyle : {}}
@@ -211,10 +212,22 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const isNavLinkActive = (href) => {
+    if (href === "/") return location.pathname === "/";
+    if (href === "/productos") {
+      return (
+        location.pathname.startsWith("/productos") ||
+        location.pathname.startsWith("/producto/")
+      );
+    }
+    return location.pathname.startsWith(href);
+  };
+
   const navLinks = [
     { href: "/", text: "INICIA TU NEGOCIO" },
     { href: "/nosotros", text: "NOSOTROS" },
     { href: "/proyectos-empresariales", text: "PROYECTOS" },
+    ...(FEATURE_FLAGS.STORE_ENABLED ? [{ href: "/productos", text: "TIENDA" }] : []),
     { href: "/blog", text: "BLOG" },
     { href: "/faq", text: "FAQ" },
     { href: "/contacto", text: "CONTACTO" },
@@ -289,7 +302,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
 
           <div className={`hidden nav:flex items-center justify-center gap-2 flex-1 px-8 ${textClass}`}>
             {navLinks.map((link) => {
-              const isActive = link.href === "/" ? location.pathname === "/" : location.pathname.startsWith(link.href);
+              const isActive = isNavLinkActive(link.href);
               return (
                 <SnakePillLink
                   key={link.href}
@@ -307,38 +320,70 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
             })}
           </div>
 
-          {/* Seccion de usuario y carrito (oculto temporalmente sin borrar) */}
-          {false && (
-            <div className={`hidden nav:flex items-center gap-6 ${textClass}`}>
-              <Link to={user ? "/perfil" : "/login"} className="group">
-                <UserIcon 
-                  className="w-5 h-5 transition-all group-hover:scale-110 cursor-pointer" 
-                  style={location.pathname === "/perfil" ? accentStyle : {}}
-                />
-              </Link>
-              <button 
-                onClick={() => setShowCart(true)} 
-                className="relative group"
+          {/* Seccion de usuario y carrito */}
+          {(FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED || FEATURE_FLAGS.CART_ENABLED) && (
+            <div className={`hidden nav:flex items-center gap-5 shrink-0 ${textClass}`}>
+              {FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED && (
+                <Link
+                  to={user ? "/perfil" : "/login"}
+                  className="group p-1"
+                  aria-label={user ? "Mi perfil" : "Iniciar sesión"}
+                  title={user ? "Mi perfil" : "Iniciar sesión"}
+                >
+                  <UserIcon
+                    className="w-5 h-5 transition-all group-hover:scale-110 cursor-pointer"
+                    style={location.pathname === "/perfil" ? accentStyle : {}}
+                  />
+                </Link>
+              )}
+              {FEATURE_FLAGS.CART_ENABLED && (
+                <button
+                  type="button"
+                  onClick={() => setShowCart(true)}
+                  className="relative group p-1 cursor-pointer"
+                  aria-label="Abrir carrito de compras"
+                  title="Carrito de compras"
+                >
+                  <ShoppingBagIcon className="w-5 h-5 transition-transform group-hover:scale-110" />
+                  {totalItems > 0 && (
+                    <span
+                      className="absolute -top-1 -right-1 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full shadow-lg"
+                      style={{ backgroundColor: hoverLineColor }}
+                    >
+                      {totalItems}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className={`flex items-center justify-end nav:hidden gap-x-4 ${textClass}`}>
+            {FEATURE_FLAGS.CUSTOMER_AUTH_ENABLED && (
+              <Link
+                to={user ? "/perfil" : "/login"}
+                aria-label={user ? "Mi perfil" : "Iniciar sesión"}
               >
-                <ShoppingBagIcon className="w-5 h-5 transition-transform group-hover:scale-110" />
+                <UserIcon className="w-6 h-6 active:scale-90" />
+              </Link>
+            )}
+            {FEATURE_FLAGS.CART_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setShowCart(true)}
+                className="relative p-1"
+                aria-label="Abrir carrito de compras"
+              >
+                <ShoppingBagIcon className="w-6 h-6 active:scale-90" />
                 {totalItems > 0 && (
-                  <span 
-                    className="absolute -top-1 -right-1 text-white text-[8px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-lg"
+                  <span
+                    className="absolute -top-0.5 -right-0.5 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full shadow-md"
                     style={{ backgroundColor: hoverLineColor }}
                   >
                     {totalItems}
                   </span>
                 )}
               </button>
-            </div>
-          )}
-
-          <div className={`flex items-center justify-end nav:hidden gap-x-5 ${textClass}`}>
-            {/* Login movil (oculto temporalmente sin borrar) */}
-            {false && (
-              <Link to={user ? "/perfil" : "/login"}>
-                <UserIcon className="w-6 h-6 active:scale-90" />
-              </Link>
             )}
             <button 
               onClick={() => setNavOpen(!navOpen)} 
@@ -371,7 +416,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
         </div>
         <nav className="flex flex-col p-8 space-y-2">
           {navLinks.map((link) => {
-            const isActive = link.href === "/" ? location.pathname === "/" : location.pathname.startsWith(link.href);
+            const isActive = isNavLinkActive(link.href);
             return (
               <Link 
                 key={link.href} 
@@ -389,7 +434,9 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
         </nav>
       </div>
 
-      <CarritoLateral isOpen={showCart} onClose={() => setShowCart(false)} />
+      {FEATURE_FLAGS.CART_ENABLED && (
+        <CarritoLateral isOpen={showCart} onClose={() => setShowCart(false)} />
+      )}
     </>
   );
 }

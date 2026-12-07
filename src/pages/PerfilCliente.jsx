@@ -1,52 +1,35 @@
-import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import { useUser } from "../context/UserContext";
-import { useNavigate, Link } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import {
-  DocumentTextIcon,
-  ArrowTopRightOnSquareIcon,
-  ClockIcon,
-  CheckBadgeIcon,
-  ExclamationCircleIcon,
   ArrowPathIcon,
-  SparklesIcon,
-  PhoneIcon,
+  ArrowRightOnRectangleIcon,
+  DocumentTextIcon,
+  MapPinIcon,
+  ShoppingBagIcon,
+  TagIcon,
+  UserCircleIcon,
 } from "@heroicons/react/24/outline";
+import { useUser } from "../context/UserContext";
+import SEO from "../components/SEO";
+import PerfilDatosTab from "../components/perfil/PerfilDatosTab";
+import PerfilPedidosTab from "../components/perfil/PerfilPedidosTab";
+import PerfilCotizacionesTab from "../components/perfil/PerfilCotizacionesTab";
+import PerfilCuponesTab from "../components/perfil/PerfilCuponesTab";
 
-const WHATSAPP_PHONE = "525519655369";
-
-const currency = (n) =>
-  Number(n || 0).toLocaleString("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 2,
-  });
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return "Fecha no disponible";
-  const d = new Date(dateStr);
-  return d.toLocaleDateString("es-MX", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-const isExpired = (createdAt, diasValidez = 7) => {
-  if (!createdAt) return false;
-  const created = new Date(createdAt);
-  const expiration = new Date(created.getTime() + diasValidez * 24 * 60 * 60 * 1000);
-  return new Date() > expiration;
-};
+const VALID_TABS = new Set(["datos", "pedidos", "cotizaciones", "cupones"]);
+const ease = [0.22, 1, 0.36, 1];
 
 export default function PerfilCliente() {
-  const { user, logout, token } = useUser();
+  const { user, logout, token, updateUserProfile, isLoading: authLoading } = useUser();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Estados de Cotizaciones y Folios de Seguimiento
+  const rawTab = searchParams.get("tab");
+  const activeTab = VALID_TABS.has(rawTab) ? rawTab : "datos";
+
+  // Estados de Cotizaciones
   const [cotizaciones, setCotizaciones] = useState([]);
   const [loadingCotizaciones, setLoadingCotizaciones] = useState(false);
   const [cuotaCotizaciones, setCuotaCotizaciones] = useState({
@@ -55,33 +38,24 @@ export default function PerfilCliente() {
     restantesEsteMes: 3,
   });
 
-  /*
-  // SECCION DE PEDIDOS Y PRODUCTOS COMPRADOS (Comentado temporalmente hasta completar integracion)
-  // const [pedidos, setPedidos] = useState([]);
-  // const [filtro, setFiltro] = useState("Todos");
-  // const syncPedidosUsuario = () => {
-  //   if (!user?.email) return;
-  //   const pedidosAdmin = JSON.parse(localStorage.getItem("pedidos")) || [];
-  //   const delUsuario = pedidosAdmin.filter((p) => p.correo === user.email);
-  //   const keyUsuario = `pedidos-${user.email}`;
-  //   const pedidosUsuario = JSON.parse(localStorage.getItem(keyUsuario)) || [];
-  //   const map = new Map();
-  //   [...pedidosUsuario, ...delUsuario].forEach((p) => map.set(p.id, p));
-  //   const result = Array.from(map.values()).sort((a, b) => b.id - a.id);
-  //   localStorage.setItem(keyUsuario, JSON.stringify(result));
-  //   setPedidos(result);
-  // };
-  */
+  // Estados de Pedidos de Productos
+  const [pedidos, setPedidos] = useState([]);
+  const [loadingPedidos, setLoadingPedidos] = useState(false);
 
-  // Cargar cotizaciones y folios desde el servidor Darmax
-  const fetchCotizaciones = async () => {
+  // Estados de Cupones disponibles
+  const [cupones, setCupones] = useState([]);
+  const [loadingCupones, setLoadingCupones] = useState(false);
+
+  const setActiveTab = (tabKey) => {
+    setSearchParams(tabKey === "datos" ? {} : { tab: tabKey }, { replace: true });
+  };
+
+  const fetchCotizaciones = useCallback(async () => {
     if (!token) return;
     setLoadingCotizaciones(true);
     try {
       const res = await fetch("/api/cotizaciones/mis-cotizaciones", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
@@ -91,346 +65,270 @@ export default function PerfilCliente() {
           usadasEsteMes: data.usadasEsteMes || 0,
           restantesEsteMes: data.restantesEsteMes ?? 3,
         });
-      } else {
-        console.warn("No se pudieron cargar las cotizaciones:", res.status);
       }
     } catch (err) {
       console.error("Error al cargar cotizaciones:", err);
     } finally {
       setLoadingCotizaciones(false);
     }
-  };
+  }, [token]);
+
+  const fetchPedidos = useCallback(async () => {
+    if (!token) return;
+    setLoadingPedidos(true);
+    try {
+      const res = await fetch("/api/orders/mis-pedidos", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPedidos(Array.isArray(data.pedidos) ? data.pedidos : []);
+      } else {
+        console.error("Error al cargar pedidos:", res.status, data);
+        toast.error(
+          data?.error || data?.message || "No se pudieron cargar tus pedidos."
+        );
+      }
+    } catch (err) {
+      console.error("Error al cargar pedidos:", err);
+      toast.error("Error de conexión al consultar tus pedidos.");
+    } finally {
+      setLoadingPedidos(false);
+    }
+  }, [token]);
+
+  const fetchCupones = useCallback(async () => {
+    setLoadingCupones(true);
+    try {
+      const res = await fetch("/api/cupones/disponibles");
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        setCupones(Array.isArray(data.cupones) ? data.cupones : []);
+      }
+    } catch {
+      // Silently ignored; user can manually refresh
+    } finally {
+      setLoadingCupones(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (token) {
       fetchCotizaciones();
+      fetchPedidos();
     }
-  }, [token]);
+    fetchCupones();
+  }, [token, fetchCotizaciones, fetchPedidos, fetchCupones]);
+
+  const handleRefreshAll = async () => {
+    await Promise.all([fetchCotizaciones(), fetchPedidos(), fetchCupones()]);
+    toast.success("Información actualizada.");
+  };
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
 
-  // Contactar asesor para seguimiento con el numero de cotizacion
-  const handleWhatsAppFollowUp = (cotizacion) => {
-    const folioText = cotizacion.folio ? `#${cotizacion.folio}` : "";
-    const mensaje = [
-      "¡Hola DARMAX!",
-      `Quisiera dar seguimiento a mi cotización ${folioText} (${cotizacion.modeloNombre}) por un total de $${Number(
-        cotizacion.total || 0
-      ).toLocaleString("es-MX")} MXN que generé en el sitio web.`,
-      "¿Me podrían brindar información sobre los siguientes pasos?",
-    ].join("\n\n");
-
-    window.open(`https://api.whatsapp.com/send?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(mensaje)}`, "_blank");
-  };
-
-  if (!user) {
+  if (authLoading) {
     return (
-      <div className="max-w-3xl mx-auto py-24 px-6 text-center">
-        <h2 className="text-2xl font-bold text-slate-900">Debes iniciar sesión</h2>
-        <p className="text-slate-500 mt-2">Para consultar tus folios de seguimiento y cotizaciones.</p>
-        <button
-          onClick={() => navigate("/login")}
-          className="mt-6 px-6 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition text-sm font-bold"
-        >
-          Ir a iniciar sesión
-        </button>
+      <div className="min-h-screen flex items-center justify-center bg-[#fbfbfd]">
+        <div className="w-12 h-12 border-4 border-[#cde5f1] border-t-[#1DB3BA] rounded-full animate-spin" />
       </div>
     );
   }
 
-  return (
-    <div className="max-w-6xl mx-auto py-16 px-4 sm:px-6 space-y-8">
-      <Helmet>
-        <title>Mis Cotizaciones - Darmax</title>
-        <meta
-          name="description"
-          content="Consulta tus cotizaciones, números de seguimiento y vigencia en Darmax."
-        />
-      </Helmet>
-
-      {/* Header del Perfil de Cliente */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#24d4da] to-[#168387] text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-cyan-500/20">
-            {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#fbfbfd] pt-28 pb-20 px-6 flex items-center justify-center font-montserrat not-italic">
+        <div className="max-w-md w-full bg-white border border-[#cde5f1] rounded-[2rem] p-8 text-center shadow-sm space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#F0FCFF] border border-[#cde5f1] text-[#168387] flex items-center justify-center mx-auto">
+            <UserCircleIcon className="w-8 h-8" />
           </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                ¡Hola, {user.name || "Cliente"}!
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-[#168387] text-[11px] font-black uppercase tracking-wider">
-                Portal Clientes
-              </span>
-            </div>
-            <p className="text-slate-500 text-sm font-medium flex items-center gap-2">
-              <span>{user.email}</span>
-              {user.telefono && (
-                <>
-                  <span>•</span>
-                  <span>{user.telefono}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <h2 className="text-2xl font-bold text-[#031638]">Inicia sesión para continuar</h2>
+          <p className="text-sm text-slate-500">
+            Accede a tu portal para editar tu dirección, consultar el estatus de tus pedidos y revisar tus cotizaciones.
+          </p>
           <button
-            onClick={() => {
-              fetchCotizaciones();
-              toast.success("Cotizaciones actualizadas.");
-            }}
-            className="flex-1 sm:flex-none px-4 py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-xs font-bold text-slate-700 flex items-center justify-center gap-2"
-            title="Actualizar cotizaciones"
+            type="button"
+            onClick={() => navigate("/login")}
+            className="w-full py-3 rounded-full bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white font-bold text-xs uppercase tracking-[0.15em] shadow-md hover:brightness-105 transition-all cursor-pointer"
           >
-            <ArrowPathIcon className="w-4 h-4 text-slate-500" />
-            <span>Actualizar</span>
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex-1 sm:flex-none px-5 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition text-xs font-bold"
-          >
-            Cerrar sesión
+            Ir a iniciar sesión
           </button>
         </div>
       </div>
+    );
+  }
 
-      {/* SECCIÓN PRINCIPAL: CONSULTA DE FOLIOS Y COTIZACIONES */}
-      <div className="space-y-6">
-        
-        {/* Banner de Cuota Mensual y Límite de 3 Cotizaciones */}
-        <div className="p-6 sm:p-8 bg-gradient-to-r from-cyan-50/80 via-teal-50/50 to-white border border-cyan-200/90 rounded-3xl shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#168387] block">
-                Números de Cotización
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Cuota Mensual: {cuotaCotizaciones.usadasEsteMes} de {cuotaCotizaciones.limiteMensual} cotizaciones realizadas
-              </h3>
-            </div>
+  const hasAddress = Boolean(user.calle && user.codigoPostal && user.ciudad);
 
-            {/* Píldoras de cuota 1, 2 y 3 */}
-            <div className="flex items-center gap-2">
-              {[1, 2, 3].map((num) => {
-                const usada = num <= cuotaCotizaciones.usadasEsteMes;
-                return (
-                  <div
-                    key={num}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-                      usada
-                        ? "bg-[#168387] text-white shadow-sm"
-                        : "bg-white border border-slate-200 text-slate-400"
-                    }`}
-                  >
-                    <span>Cotización {num}</span>
-                    {usada && <span>✓</span>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+  const tabs = [
+    {
+      key: "datos",
+      label: "Mis Datos y Dirección",
+      icon: UserCircleIcon,
+    },
+    {
+      key: "pedidos",
+      label: "Mis Pedidos",
+      icon: ShoppingBagIcon,
+      count: pedidos.length,
+    },
+    {
+      key: "cotizaciones",
+      label: "Mis Cotizaciones",
+      icon: DocumentTextIcon,
+      count: cotizaciones.length,
+    },
+    {
+      key: "cupones",
+      label: "Cupones",
+      icon: TagIcon,
+      count: cupones.length,
+    },
+  ];
 
-          <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-3xl">
-            Cada cliente puede generar hasta <strong>3 cotizaciones por mes</strong> desde el configurador web. Esto nos permite garantizar la vigencia de los precios de equipos y componentes, así como asegurar el seguimiento técnico directo de nuestros asesores por WhatsApp o llamada.
-          </p>
+  return (
+    <div className="min-h-screen bg-[#fbfbfd] text-[#031638] font-montserrat not-italic">
+      <SEO
+        title="Mi Perfil | Darmax Agua"
+        description="Actualiza tus datos y dirección de envío, revisa el estatus de tus pedidos de productos y consulta tus cotizaciones en Darmax."
+        canonicalUrl="https://darmaxagua.com.mx/perfil"
+      />
 
-          <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-cyan-100">
-            <span className="text-xs font-bold text-slate-700">
-              {cuotaCotizaciones.restantesEsteMes > 0 ? (
-                <span className="text-[#168387]">
-                  Te quedan {cuotaCotizaciones.restantesEsteMes} cotización(es) disponible(s) este mes.
-                </span>
-              ) : (
-                <span className="text-amber-700 font-bold">
-                  Has utilizado tus 3 cotizaciones de este mes. Si requieres asesoría adicional, contáctanos por WhatsApp.
-                </span>
-              )}
-            </span>
-
-            <Link
-              to="/inicia-tu-negocio"
-              className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
-                cuotaCotizaciones.restantesEsteMes > 0
-                  ? "bg-[#168387] text-white hover:bg-[#11696c] shadow-md shadow-cyan-600/20"
-                  : "bg-slate-200 text-slate-500 pointer-events-none"
-              }`}
-            >
-              <SparklesIcon className="w-4 h-4" />
-              <span>Cotizar Otro Equipo</span>
-            </Link>
-          </div>
+      {/* Cabecera luminosa */}
+      <section className="relative pt-24 pb-8 sm:pt-28 sm:pb-10 overflow-hidden bg-white">
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <img
+            src="/img/fondo-nosotros-hero.webp"
+            alt="Portal de Clientes Darmax"
+            className="w-full h-full object-cover object-center opacity-95"
+          />
+          <div
+            className="absolute -bottom-px inset-x-0 h-16 bg-gradient-to-b from-transparent via-[#fbfbfd]/80 to-[#fbfbfd]"
+            aria-hidden="true"
+          />
         </div>
 
-        {/* Listado de Folios del Cliente */}
-        {loadingCotizaciones ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-100 space-y-3">
-            <div className="w-8 h-8 border-3 border-[#168387] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm font-bold text-slate-600">Cargando tus folios de seguimiento...</p>
-          </div>
-        ) : cotizaciones.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-50 text-[#168387] flex items-center justify-center mx-auto">
-              <DocumentTextIcon className="w-8 h-8" />
-            </div>
-            <div className="max-w-md mx-auto space-y-1">
-              <h4 className="text-lg font-black text-slate-900">Aún no tienes cotizaciones registradas</h4>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Al cotizar una planta purificadora o máquina vending en nuestro configurador, se generará tu número de cotización para que puedas guardarlo y darle seguimiento aquí.
-              </p>
-            </div>
-            <Link
-              to="/inicia-tu-negocio"
-              className="inline-flex px-6 py-3 bg-[#168387] text-white font-black rounded-xl text-xs uppercase tracking-wider hover:bg-[#11696c] transition-all shadow-md shadow-cyan-600/20"
-            >
-              Ir al Configurador de Equipos
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
-              <h3 className="text-lg font-black text-slate-900">
-                Tus Cotizaciones ({cotizaciones.length})
-              </h3>
-              <span className="text-xs text-amber-700 font-bold bg-amber-50 px-3 py-1 rounded-full border border-amber-200/80">
-                Guarda tu número de cotización para darle seguimiento
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 space-y-6">
+          {/* Tarjeta principal de perfil */}
+          <div className="bg-white/95 backdrop-blur-md border border-[#cde5f1] rounded-[2rem] p-6 sm:p-8 shadow-[0_14px_40px_rgba(40,142,185,0.08)] flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="space-y-1.5 min-w-0">
+              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-[#168387]">
+                Portal Clientes Darmax
               </span>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#031638] tracking-tight truncate">
+                ¡Hola, {user.name || "Cliente"}!
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-500 font-medium">
+                <span>{user.email}</span>
+                {user.telefono && <span>• {user.telefono}</span>}
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    hasAddress
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-amber-50 text-amber-700 border-amber-200"
+                  }`}
+                >
+                  <MapPinIcon className="w-3.5 h-3.5" />
+                  {hasAddress ? `CP ${user.codigoPostal}` : "Dirección pendiente"}
+                </span>
+              </div>
             </div>
 
-            {cotizaciones.map((cot) => {
-              const vencida = isExpired(cot.createdAt, cot.diasValidez || 7);
-              const extras = Array.isArray(cot.extras) ? cot.extras : [];
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              <button
+                type="button"
+                onClick={handleRefreshAll}
+                className="flex-1 lg:flex-none px-4 py-2.5 rounded-full border border-[#cde5f1] bg-[#F0FCFF]/60 hover:bg-[#F0FCFF] text-xs font-bold text-[#031638] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <ArrowPathIcon className="w-4 h-4 text-[#168387]" />
+                <span>Actualizar</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex-1 lg:flex-none px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <ArrowRightOnRectangleIcon className="w-4 h-4" />
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
 
+          {/* Navegación por pestañas */}
+          <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white/90 border border-[#cde5f1] shadow-sm w-full sm:w-fit">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.key;
               return (
-                <div
-                  key={cot.id || cot.folio}
-                  className="p-6 sm:p-7 bg-white border border-slate-200/90 rounded-3xl shadow-sm hover:shadow-md transition-all space-y-5"
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 rounded-xl sm:rounded-full text-xs font-bold transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
+                    isActive
+                      ? "bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white shadow-sm"
+                      : "text-slate-600 hover:text-[#031638] hover:bg-[#F0FCFF]"
+                  }`}
                 >
-                  {/* Encabezado de la Tarjeta con Número de Cotización */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <div className="px-4 py-2 rounded-2xl bg-gradient-to-r from-cyan-50 to-teal-50 border border-cyan-200/80 text-[#168387] font-black text-base tracking-tight flex items-center gap-2 shadow-sm">
-                        <span className="text-xs uppercase tracking-widest text-slate-400">COTIZACIÓN</span>
-                        <span className="text-lg text-slate-950 font-black">#{cot.folio}</span>
-                      </div>
-                      <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                        <ClockIcon className="w-3.5 h-3.5" />
-                        {formatDate(cot.createdAt)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {vencida ? (
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 flex items-center gap-1">
-                          <ExclamationCircleIcon className="w-3.5 h-3.5" />
-                          Vigencia concluida
-                        </span>
-                      ) : (
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200 flex items-center gap-1">
-                          <CheckBadgeIcon className="w-3.5 h-3.5" />
-                          Cotización Activa ({cot.diasValidez || 7} días)
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Detalle del Modelo y Precios */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-                    <div className="md:col-span-2 space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                        Modelo Configurado
-                      </span>
-                      <h4 className="text-xl font-black text-slate-900 tracking-tight">
-                        {cot.modeloNombre}
-                      </h4>
-
-                      {/* Extras Seleccionados */}
-                      {extras.length > 0 && (
-                        <div className="pt-2">
-                          <span className="text-[11px] font-bold text-slate-500 block mb-1.5">
-                            Extras seleccionados ({extras.length}):
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {extras.map((extra, idx) => (
-                              <span
-                                key={idx}
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold"
-                              >
-                                {extra.name || extra.extra?.name || "Componente extra"}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="pt-2 text-xs text-slate-500 space-y-0.5">
-                        <p>
-                          <strong>Cliente:</strong> {cot.nombreCliente} (CP {cot.cp})
-                        </p>
-                        <p>
-                          <strong>Contacto:</strong> {cot.telefono} • {cot.correo}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Inversión Total Estimada */}
-                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-left md:text-right">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                        Inversión Estimada
-                      </span>
-                      <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        {currency(cot.total)}
-                      </p>
-                      <span className="text-[10px] text-slate-400 block">
-                        *No incluye flete ni viáticos de instalación
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Botones de Accion: Seguimiento por WhatsApp con Folio (Boton PDF comentado temporalmente) */}
-                  <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3">
-                    {/*
-                    {cot.publicUrl && (
-                      <a
-                        href={cot.publicUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-black uppercase tracking-wider hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
-                      >
-                        <DocumentTextIcon className="w-4 h-4 text-slate-500" />
-                        <span>Ver Cotización Digital</span>
-                        <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-slate-400" />
-                      </a>
-                    )}
-                    */}
-
-                    <button
-                      onClick={() => handleWhatsAppFollowUp(cot)}
-                      className="px-6 py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-black uppercase tracking-wider hover:bg-[#20bd5a] transition-all flex items-center justify-center gap-2 shadow-sm shadow-green-600/20"
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="whitespace-nowrap">{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
                     >
-                      <PhoneIcon className="w-4 h-4" />
-                      <span>Dar Seguimiento por WhatsApp (Cotización #{cot.folio})</span>
-                    </button>
-                  </div>
-                </div>
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
 
-      {/*
-      // =========================================================
-      // SECCION DE PEDIDOS Y PRODUCTOS (Comentado temporalmente)
-      // =========================================================
-      // <div className="bg-gray-50 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
-      //   ...
-      // </div>
-      */}
+      {/* Contenido de la pestaña activa */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-8 pb-20 pt-2">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease }}
+          >
+            {activeTab === "datos" && (
+              <PerfilDatosTab
+                user={user}
+                token={token}
+                onUserUpdated={updateUserProfile}
+              />
+            )}
+
+            {activeTab === "pedidos" && (
+              <PerfilPedidosTab pedidos={pedidos} loading={loadingPedidos} />
+            )}
+
+            {activeTab === "cotizaciones" && (
+              <PerfilCotizacionesTab
+                cotizaciones={cotizaciones}
+                loading={loadingCotizaciones}
+                cuotaCotizaciones={cuotaCotizaciones}
+              />
+            )}
+
+            {activeTab === "cupones" && (
+              <PerfilCuponesTab cupones={cupones} loading={loadingCupones} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </section>
     </div>
   );
 }

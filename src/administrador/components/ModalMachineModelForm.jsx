@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { ADMIN_API_URL, adminFetch } from "../utils/adminAuth";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = ADMIN_API_URL;
 const VendingType = {
   TRADICIONAL: 'TRADICIONAL',
   TOUCH: 'TOUCH',
@@ -76,7 +77,7 @@ const ModalMachineModelForm = ({ show, onClose, onSaveSuccess, model }) => {
         features: formData.features.split("\n").filter(line => line.trim() !== ""), // Convertir string a array
       };
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dataToSend),
