@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { DoorClosed, DoorOpen, Droplets, Lightbulb, Volume2, VolumeX, RotateCcw, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, Sparkles } from "lucide-react";
+import { DoorClosed, DoorOpen, Droplets, Lightbulb, Volume2, VolumeX, RotateCcw, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from "lucide-react";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -151,31 +151,26 @@ class VendingSoundSystem {
 
 const audioService = new VendingSoundSystem();
 
-// Paleta y texturas de acero inoxidable cepillado para caras y cajas exteriores
-// Capa 1: textura microscopica de acero cepillado (repeating-linear-gradient)
-const STEEL_GRAIN_H = "repeating-linear-gradient(90deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, rgba(0,0,0,0.016) 1px, rgba(0,0,0,0.016) 2px, transparent 2px, transparent 4px)";
-const STEEL_GRAIN_V = "repeating-linear-gradient(0deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, rgba(0,0,0,0.016) 1px, rgba(0,0,0,0.016) 2px, transparent 2px, transparent 4px)";
-
-// Capa 2: iluminacion y reflejos especulares de chapa de acero doblada
+// Paleta y micro-textura de aluminio mate anodizado (enfoque inspirado en superficie metalica mate micro-granulada sin rayado lineal)
 const STEEL_FINISH = {
-  back: `${STEEL_GRAIN_H}, linear-gradient(100deg, #D4D3D6 0%, #B9B8BB 18%, #DEDDDF 38%, #AAA9AB 54%, #CAC9CC 74%, #B6B5B8 100%)`,
-  top: `${STEEL_GRAIN_H}, linear-gradient(180deg, #F0EFF1 0%, #E2E1E4 35%, #CDCCCF 75%, #BDBBBE 100%)`,
-  bottom: `${STEEL_GRAIN_H}, linear-gradient(180deg, #898889 0%, #5D5C5C 55%, #3F3E3F 100%)`,
-  left: `${STEEL_GRAIN_V}, linear-gradient(90deg, #D4D3D6 0%, #BDBBBE 35%, #898889 100%)`,
-  right: `${STEEL_GRAIN_V}, linear-gradient(90deg, #777678 0%, #ACAAAD 45%, #CAC9CC 100%)`,
-  border: "rgba(119, 118, 120, 0.65)",
+  back: "radial-gradient(ellipse 72% 58% at 50% 10%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 45%, transparent 78%), radial-gradient(ellipse 95% 65% at 50% 100%, rgba(45, 44, 48, 0.10) 0%, transparent 72%), linear-gradient(180deg, #B2B3B5 0%, #A9A9AB 52%, #A09FA1 100%)",
+  top: "radial-gradient(ellipse 75% 75% at 50% 35%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 80%), linear-gradient(180deg, #C2C3C5 0%, #B4B4B6 100%)",
+  bottom: "radial-gradient(ellipse 65% 65% at 50% 35%, rgba(255, 255, 255, 0.07) 0%, transparent 75%), linear-gradient(180deg, #818083 0%, #6C6B6E 100%)",
+  left: "radial-gradient(ellipse 80% 55% at 40% 18%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 48%, transparent 78%), linear-gradient(180deg, #B1B1B3 0%, #A4A4A6 60%, #9B9A9C 100%)",
+  right: "radial-gradient(ellipse 80% 55% at 60% 22%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 78%), linear-gradient(180deg, #A3A3A5 0%, #98989A 60%, #908F92 100%)",
+  border: "rgba(92, 91, 95, 0.48)",
 };
 
-const METAL_TEX_URL = "/img/textures/metal_brushed.webp";
+const METAL_TEX_URL = "/img/textures/aluminum_matte.webp";
 
 const TEX_OVERLAY_STYLE = Object.freeze({
   position: "absolute",
   inset: 0,
   backgroundImage: `url('${METAL_TEX_URL}')`,
   backgroundRepeat: "repeat",
-  backgroundSize: "260px 260px",
+  backgroundSize: "220px 220px",
   backgroundPosition: "center",
-  opacity: 0.14,
+  opacity: 0.3,
   pointerEvents: "none",
 });
 
@@ -364,7 +359,13 @@ const VendingPrecise3D = ({
   // Precarga y decodificacion en memoria de imagenes criticas de alta resolucion
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const criticalImages = ["/img/vending/frontalV.webp", "/img/vending/doorV.webp", "/img/vending/doorback.webp"];
+      const criticalImages = [
+        "/img/vending/frontalV-1.webp",
+        "/img/vending/doorV-1.webp",
+        "/img/vending/doorV-1-l.webp",
+        "/img/vending/doorback-1.webp",
+        METAL_TEX_URL,
+      ];
       criticalImages.forEach((src) => {
         const img = new Image();
         img.src = src;
@@ -394,10 +395,10 @@ const VendingPrecise3D = ({
   const totalW = 80.5 * sc;
   const totalH = 80.5 * sc * (1174 / 1123); // Relacion nativa exacta 1123 x 1174
 
-  // Factor de super-muestreo interno para que la GPU renderice las texturas en alta definicion 1:1
+  // Factor de super-muestreo interno (dimensiones pares exactas para evitar desfase de medio pixel)
   const RES_FACTOR = 2.5;
-  const renderW = Math.round(totalW * RES_FACTOR);
-  const renderH = Math.round(totalH * RES_FACTOR);
+  const renderW = Math.round((totalW * RES_FACTOR) / 2) * 2;
+  const renderH = Math.round((totalH * RES_FACTOR) / 2) * 2;
 
   // Profundidad del chasis y modulos en el espacio interno de alta resolucion
   const chassisDepth = Math.round(5.5 * sc * RES_FACTOR);
@@ -712,15 +713,37 @@ const VendingPrecise3D = ({
     }
   }, [zoomedCalloutId, handleZoomOut]);
 
+  const handleNavigateCallout = useCallback((direction) => {
+    if (!zoomedCalloutId) return;
+    const currentIdx = CALLOUTS.findIndex((c) => c.id === zoomedCalloutId);
+    if (currentIdx === -1) return;
+    const nextIdx = (currentIdx + direction + CALLOUTS.length) % CALLOUTS.length;
+    const nextId = CALLOUTS[nextIdx].id;
+    stopInertia();
+    setZoomedCalloutId(nextId);
+    setActiveCalloutId(nextId);
+    const cfg = ZOOM_CONFIG[nextId];
+    if (cfg) {
+      resetView({ x: cfg.rotX, y: cfg.rotY }, 750, "cubic-bezier(0.25, 1, 0.5, 1)");
+    }
+  }, [zoomedCalloutId]);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && zoomedCalloutId) {
+      if (!zoomedCalloutId) return;
+      if (e.key === "Escape") {
         handleZoomOut();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleNavigateCallout(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleNavigateCallout(-1);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [zoomedCalloutId, handleZoomOut]);
+  }, [zoomedCalloutId, handleZoomOut, handleNavigateCallout]);
 
   useEffect(() => {
     if (onZoomChange) {
@@ -943,6 +966,45 @@ const VendingPrecise3D = ({
       </div>
 
       <div className="relative mx-auto w-full flex items-center justify-center shrink-0">
+        {/* Botones de carrusel < > para cambiar directamente entre puntos en Zoom Focal */}
+        {mode === "detalles" && zoomedCalloutId && (() => {
+          const currentIdx = CALLOUTS.findIndex((c) => c.id === zoomedCalloutId);
+          const prevItem = CALLOUTS[(currentIdx - 1 + CALLOUTS.length) % CALLOUTS.length];
+          const nextItem = CALLOUTS[(currentIdx + 1) % CALLOUTS.length];
+          return (
+            <>
+              <button
+                type="button"
+                data-ui="true"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNavigateCallout(-1);
+                }}
+                aria-label={`Anterior: ${prevItem.fullTitle || prevItem.title}`}
+                title={`Anterior: ${prevItem.fullTitle || prevItem.title}`}
+                className="absolute left-0.5 sm:left-2 top-1/2 -translate-y-1/2 z-[65] w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/90 shadow-lg shadow-slate-900/10 backdrop-blur-md flex items-center justify-center text-slate-700 hover:text-[#168387] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronLeft size={16} className="sm:w-[18px] sm:h-[18px]" />
+              </button>
+              <button
+                type="button"
+                data-ui="true"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNavigateCallout(1);
+                }}
+                aria-label={`Siguiente: ${nextItem.fullTitle || nextItem.title}`}
+                title={`Siguiente: ${nextItem.fullTitle || nextItem.title}`}
+                className="absolute right-0.5 sm:right-2 top-1/2 -translate-y-1/2 z-[65] w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/90 shadow-lg shadow-slate-900/10 backdrop-blur-md flex items-center justify-center text-slate-700 hover:text-[#168387] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronRight size={16} className="sm:w-[18px] sm:h-[18px]" />
+              </button>
+            </>
+          );
+        })()}
+
         <div
           className="relative mx-auto select-none touch-none before:absolute before:-inset-6 sm:before:-inset-10 before:content-[''] before:z-0"
           style={{
@@ -977,9 +1039,8 @@ const VendingPrecise3D = ({
               marginTop: -renderH / 2,
               transformStyle: "preserve-3d",
               transformOrigin: "center center",
-              willChange: "transform",
               transform: zoomTarget
-                ? `scale(${((1 / RES_FACTOR) * zoomTarget.scale).toFixed(4)}) translate3d(${(zoomTarget.tx * RES_FACTOR).toFixed(2)}px, ${(zoomTarget.ty * RES_FACTOR).toFixed(2)}px, 0px)`
+                ? `scale(${((1 / RES_FACTOR) * zoomTarget.scale).toFixed(4)}) translate3d(${Math.round(zoomTarget.tx * RES_FACTOR)}px, ${Math.round(zoomTarget.ty * RES_FACTOR)}px, 0px)`
                 : `scale(${(1 / RES_FACTOR).toFixed(4)}) translate3d(0px, 0px, 0px)`,
               transition: zoomTarget
                 ? "transform 750ms cubic-bezier(0.25, 1, 0.5, 1)"
@@ -1004,19 +1065,17 @@ const VendingPrecise3D = ({
                   }}
                 >
                   <img
-                    src="/img/vending/frontalV.webp"
+                    src="/img/vending/frontalV-1.webp"
                     alt="Carátula Frontal Vending Darmax"
                     loading="eager"
                     fetchpriority="high"
                     decoding="sync"
-                    width="600"
-                    height="627"
+                    width="1123"
+                    height="1174"
                     className="w-full h-full object-fill pointer-events-none select-none"
                     style={{
-                      imageRendering: "-webkit-optimize-contrast",
                       backfaceVisibility: "visible",
                       WebkitBackfaceVisibility: "visible",
-                      transform: "translateZ(0)",
                     }}
                   />
                 </div>
@@ -1092,8 +1151,8 @@ const VendingPrecise3D = ({
                 style={{
                   width: `${chassisDepth}px`,
                   transform: "rotateY(90deg)",
-                  background: `${STEEL_GRAIN_V}, linear-gradient(90deg, #D4D3D6 0%, #BDBBBE 45%, #898889 100%)`,
-                  boxShadow: "inset 0 0 10px rgba(0,0,0,0.3)",
+                  background: STEEL_FINISH.left,
+                  boxShadow: "inset 0 0 8px rgba(0,0,0,0.18)",
                   backfaceVisibility: "visible",
                   WebkitBackfaceVisibility: "visible",
                 }}
@@ -1107,8 +1166,8 @@ const VendingPrecise3D = ({
                 style={{
                   width: `${chassisDepth}px`,
                   transform: "rotateY(-90deg)",
-                  background: `${STEEL_GRAIN_V}, linear-gradient(90deg, #777678 0%, #ACAAAD 55%, #CAC9CC 100%)`,
-                  boxShadow: "inset 0 0 10px rgba(0,0,0,0.3)",
+                  background: STEEL_FINISH.right,
+                  boxShadow: "inset 0 0 8px rgba(0,0,0,0.18)",
                   backfaceVisibility: "visible",
                   WebkitBackfaceVisibility: "visible",
                 }}
@@ -1123,7 +1182,7 @@ const VendingPrecise3D = ({
                   height: `${chassisDepth}px`,
                   transform: "rotateX(-90deg)",
                   background: STEEL_FINISH.top,
-                  boxShadow: "inset 0 1px 2px rgba(255,255,255,0.8)",
+                  boxShadow: "inset 0 1px 2px rgba(255,255,255,0.16), inset 0 0 6px rgba(0,0,0,0.1)",
                   backfaceVisibility: "visible",
                   WebkitBackfaceVisibility: "visible",
                 }}
@@ -1138,7 +1197,7 @@ const VendingPrecise3D = ({
                   height: `${chassisDepth}px`,
                   transform: "rotateX(90deg)",
                   background: STEEL_FINISH.bottom,
-                  boxShadow: "inset 0 -2px 6px rgba(0,0,0,0.6)",
+                  boxShadow: "inset 0 -2px 5px rgba(0,0,0,0.35)",
                   backfaceVisibility: "visible",
                   WebkitBackfaceVisibility: "visible",
                 }}
@@ -1178,19 +1237,17 @@ const VendingPrecise3D = ({
                 }}
               >
                 <img
-                  src="/img/vending/doorV.webp"
+                  src={uvLight ? "/img/vending/doorV-1-l.webp" : "/img/vending/doorV-1.webp"}
                   alt="Puerta Dispensador Darmax"
                   loading="eager"
                   fetchpriority="high"
                   decoding="sync"
-                  width="440"
-                  height="677"
+                  width="736"
+                  height="1129"
                   className="w-full h-full object-fill pointer-events-none select-none drop-shadow-md"
                   style={{
-                    imageRendering: "-webkit-optimize-contrast",
                     backfaceVisibility: "visible",
                     WebkitBackfaceVisibility: "visible",
-                    transform: "translateZ(0)",
                   }}
                 />
               </div>
@@ -1205,12 +1262,12 @@ const VendingPrecise3D = ({
                 }}
               >
                 <img
-                  src="/img/vending/doorback.webp"
+                  src="/img/vending/doorback-1.webp"
                   alt="Puerta Dispensador Darmax Posterior"
                   loading="lazy"
                   decoding="async"
-                  width="600"
-                  height="930"
+                  width="640"
+                  height="990"
                   className="h-full object-fill pointer-events-none select-none drop-shadow-md"
                   style={{
                     width: "107.5%",
@@ -1227,8 +1284,8 @@ const VendingPrecise3D = ({
                   width: `${doorThickness}px`,
                   transformOrigin: "right center",
                   transform: "rotateY(-90deg)",
-                  background: "linear-gradient(to right, #475569, #94a3b8 35%, #e2e8f0 65%, #64748b)",
-                  boxShadow: "inset 0 0 3px rgba(0,0,0,0.35)",
+                  background: "linear-gradient(to right, #8f8e91, #a6a6a8 50%, #969598)",
+                  boxShadow: "inset 0 0 3px rgba(0,0,0,0.28)",
                 }}
               >
                 {/* Pestillo metalico de la cerradura */}
@@ -1426,7 +1483,36 @@ const VendingPrecise3D = ({
                       >
                         {isZoomed ? (ZOOM_CONFIG[c.id]?.subtitle || c.body) : (isMobile ? c.bodyMobile : c.body)}
                       </div>
-                      {!isZoomed && (
+                      {isZoomed ? (
+                        <div className="flex mt-2 pt-1.5 border-t border-slate-200/70 items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            {CALLOUTS.map((item) => {
+                              const activeDot = item.id === zoomedCalloutId;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  data-ui="true"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!activeDot) handleCalloutClick(item.id);
+                                  }}
+                                  aria-label={item.fullTitle || item.title}
+                                  title={item.fullTitle || item.title}
+                                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                                    activeDot ? "w-5" : "w-1.5 bg-slate-300 hover:bg-slate-400"
+                                  }`}
+                                  style={activeDot ? { backgroundColor: item.color } : undefined}
+                                />
+                              );
+                            })}
+                          </div>
+                          <span className="text-[8.5px] sm:text-[9.5px] font-semibold text-slate-400 tabular-nums">
+                            {CALLOUTS.findIndex((item) => item.id === c.id) + 1} / {CALLOUTS.length}
+                          </span>
+                        </div>
+                      ) : (
                         <div className="hidden sm:flex mt-1.5 pt-1 border-t border-slate-200/60 items-center justify-between text-[7.5px] sm:text-[8.5px] font-semibold text-slate-700">
                           <span className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c.color }} />
@@ -1464,12 +1550,12 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
     >
       {/* 1. CARA TRASERA */}
       <div
-        className={`${faceBase} inset-0 border flex flex-col items-center justify-center p-2 text-center shadow-inner`}
+        className={`${faceBase} inset-0 border flex flex-col items-center justify-center p-2 text-center`}
         style={{
           transform: `translateZ(-${depth}px) rotateY(180deg)`,
           background: STEEL_FINISH.back,
           borderColor: STEEL_FINISH.border,
-          boxShadow: "inset 2px 2px 3px rgba(255, 255, 255, 0.45), inset -2px -2px 4px rgba(0, 0, 0, 0.25), inset 0 0 20px rgba(0,0,0,0.15)",
+          boxShadow: "inset 1px 1px 4px rgba(255, 255, 255, 0.12), inset 0 0 12px rgba(0, 0, 0, 0.12)",
           backfaceVisibility: "visible",
           WebkitBackfaceVisibility: "visible",
         }}
@@ -1484,8 +1570,8 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
           width: `${depth}px`,
           transform: "rotateY(90deg)",
           background: STEEL_FINISH.left,
-          boxShadow: "inset 2px 0 3px rgba(255, 255, 255, 0.5), inset -3px 0 5px rgba(0, 0, 0, 0.35)",
-          borderLeft: "1px solid rgba(255, 255, 255, 0.5)",
+          boxShadow: "inset 1px 0 3px rgba(255, 255, 255, 0.12), inset 0 0 8px rgba(0, 0, 0, 0.16)",
+          borderLeft: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "visible",
           WebkitBackfaceVisibility: "visible",
         }}
@@ -1500,8 +1586,8 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
           width: `${depth}px`,
           transform: "rotateY(-90deg)",
           background: STEEL_FINISH.right,
-          boxShadow: "inset -2px 0 3px rgba(255, 255, 255, 0.4), inset 3px 0 5px rgba(0, 0, 0, 0.35)",
-          borderRight: "1px solid rgba(50, 50, 50, 0.55)",
+          boxShadow: "inset -1px 0 3px rgba(255, 255, 255, 0.1), inset 0 0 8px rgba(0, 0, 0, 0.18)",
+          borderRight: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "visible",
           WebkitBackfaceVisibility: "visible",
         }}
@@ -1516,8 +1602,8 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
           height: `${depth}px`,
           transform: "rotateX(-90deg)",
           background: STEEL_FINISH.top,
-          boxShadow: "inset 0 2px 3px rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(0, 0, 0, 0.15)",
-          borderTop: "1px solid rgba(255, 255, 255, 0.75)",
+          boxShadow: "inset 0 1px 3px rgba(255, 255, 255, 0.16), inset 0 0 6px rgba(0, 0, 0, 0.1)",
+          borderTop: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "visible",
           WebkitBackfaceVisibility: "visible",
         }}
@@ -1532,8 +1618,8 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
           height: `${depth}px`,
           transform: "rotateX(90deg)",
           background: STEEL_FINISH.bottom,
-          boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 -2px 6px rgba(0, 0, 0, 0.7)",
-          borderBottom: "1px solid rgba(50, 50, 50, 0.75)",
+          boxShadow: "inset 0 0 10px rgba(0, 0, 0, 0.3)",
+          borderBottom: "1px solid rgba(70, 70, 74, 0.55)",
           backfaceVisibility: "visible",
           WebkitBackfaceVisibility: "visible",
         }}
@@ -1597,14 +1683,14 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
         transformStyle: "preserve-3d",
       }}
     >
-      {/* 1. CARA TRASERA EXTERIOR (Acero cepillado con acabado industrial) */}
+      {/* 1. CARA TRASERA EXTERIOR (Acero satinado mate industrial) */}
       <div
-        className={`${faceBase} inset-0 border flex flex-col items-center justify-center p-2 text-center shadow-inner`}
+        className={`${faceBase} inset-0 border flex flex-col items-center justify-center p-2 text-center`}
         style={{
           transform: `translateZ(-${depth}px) rotateY(180deg)`,
           background: STEEL_FINISH.back,
           borderColor: STEEL_FINISH.border,
-          boxShadow: "inset 2px 2px 3px rgba(255, 255, 255, 0.45), inset -2px -2px 4px rgba(0, 0, 0, 0.25), inset 0 0 20px rgba(0, 0, 0, 0.15)",
+          boxShadow: "inset 1px 1px 4px rgba(255, 255, 255, 0.12), inset 0 0 12px rgba(0, 0, 0, 0.12)",
           backfaceVisibility: "hidden",
           WebkitBackfaceVisibility: "hidden",
         }}
@@ -1619,8 +1705,8 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
           width: `${depth}px`,
           transform: "rotateY(90deg) rotateX(180deg)",
           background: STEEL_FINISH.left,
-          boxShadow: "inset 2px 0 3px rgba(255, 255, 255, 0.5), inset -3px 0 5px rgba(0, 0, 0, 0.35)",
-          borderLeft: "1px solid rgba(255, 255, 255, 0.5)",
+          boxShadow: "inset 1px 0 3px rgba(255, 255, 255, 0.12), inset 0 0 8px rgba(0, 0, 0, 0.16)",
+          borderLeft: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "hidden",
           WebkitBackfaceVisibility: "hidden",
         }}
@@ -1652,8 +1738,8 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
           width: `${depth}px`,
           transform: "rotateY(-90deg) rotateX(180deg)",
           background: STEEL_FINISH.right,
-          boxShadow: "inset -2px 0 3px rgba(255, 255, 255, 0.4), inset 3px 0 5px rgba(0, 0, 0, 0.35)",
-          borderRight: "1px solid rgba(50, 50, 50, 0.55)",
+          boxShadow: "inset -1px 0 3px rgba(255, 255, 255, 0.1), inset 0 0 8px rgba(0, 0, 0, 0.18)",
+          borderRight: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "hidden",
           WebkitBackfaceVisibility: "hidden",
         }}
@@ -1685,8 +1771,8 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
           height: `${depth}px`,
           transform: "rotateX(-90deg) rotateY(180deg)",
           background: STEEL_FINISH.top,
-          boxShadow: "inset 0 2px 3px rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(0, 0, 0, 0.15)",
-          borderTop: "1px solid rgba(255, 255, 255, 0.75)",
+          boxShadow: "inset 0 1px 3px rgba(255, 255, 255, 0.16), inset 0 0 6px rgba(0, 0, 0, 0.1)",
+          borderTop: `1px solid ${STEEL_FINISH.border}`,
           backfaceVisibility: "hidden",
           WebkitBackfaceVisibility: "hidden",
         }}
@@ -1757,8 +1843,8 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
           height: `${depth}px`,
           transform: "rotateX(90deg) rotateY(180deg)",
           background: STEEL_FINISH.bottom,
-          boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 -2px 6px rgba(0, 0, 0, 0.7)",
-          borderBottom: "1px solid rgba(50, 50, 50, 0.75)",
+          boxShadow: "inset 0 0 10px rgba(0, 0, 0, 0.3)",
+          borderBottom: "1px solid rgba(70, 70, 74, 0.55)",
           WebkitMaskImage: `radial-gradient(circle at 50% 50%, transparent 0, transparent ${holeRadius}px, black ${holeRadius + 0.5}px, black 100%)`,
           maskImage: `radial-gradient(circle at 50% 50%, transparent 0, transparent ${holeRadius}px, black ${holeRadius + 0.5}px, black 100%)`,
           backfaceVisibility: "hidden",
