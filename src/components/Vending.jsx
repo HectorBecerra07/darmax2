@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { DoorClosed, DoorOpen, Droplets, Lightbulb, Volume2, VolumeX, RotateCcw, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from "lucide-react";
+import { DoorClosed, DoorOpen, Droplets, Lightbulb, Volume2, VolumeX, RotateCcw, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, PanelBottom } from "lucide-react";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -66,6 +66,26 @@ class VendingSoundSystem {
       gain.connect(this.ctx.destination);
       osc.start();
       osc.stop(this.ctx.currentTime + 0.05);
+    } catch (_) {}
+  }
+
+  playShelfToggle(lowering = true) {
+    this.ensureContext();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      const freqStart = lowering ? 320 : 240;
+      const freqEnd = lowering ? 140 : 380;
+      osc.frequency.setValueAtTime(freqStart, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, this.ctx.currentTime + 0.07);
+      gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.085);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.09);
     } catch (_) {}
   }
 
@@ -185,12 +205,26 @@ const CALLOUTS = Object.freeze([
     bodyMobile: "Acero inox 304 con luz LED interior",
     side: "left",
     sideMobile: "left",
-    bubble: { x: 2, y: 45 },
-    mobileY: 74,
+    bubble: { x: 2, y: 30 },
+    mobileY: 50,
     color: "#0ea5e9",
     colorBg: "rgba(14, 165, 233, 0.25)",
     colorBorder: "#0ea5e9",
     colorPing: "#38bdf8",
+  },
+  {
+    id: "base",
+    title: "Base Abatible",
+    body: "Acero inoxidable grado alimenticio 304, soporte para garrafones de 10 o 4 litros.",
+    bodyMobile: "Acero inox 304 (10 o 4 L)",
+    side: "left",
+    sideMobile: "left",
+    bubble: { x: 2, y: 76 },
+    mobileY: 86,
+    color: "#168387",
+    colorBg: "rgba(22, 131, 135, 0.25)",
+    colorBorder: "#168387",
+    colorPing: "#2dd4bf",
   },
   {
     id: "monedas",
@@ -201,7 +235,7 @@ const CALLOUTS = Object.freeze([
     side: "right",
     sideMobile: "left",
     bubble: { x: 97, y: 17 },
-    mobileY: 18,
+    mobileY: 14,
     color: "#f59e0b",
     colorBg: "rgba(245, 158, 11, 0.25)",
     colorBorder: "#f59e0b",
@@ -215,7 +249,7 @@ const CALLOUTS = Object.freeze([
     side: "right",
     sideMobile: "right",
     bubble: { x: 97, y: 51 },
-    mobileY: 18,
+    mobileY: 22,
     color: "#3b82f6",
     colorBg: "rgba(59, 130, 246, 0.25)",
     colorBorder: "#3b82f6",
@@ -229,7 +263,7 @@ const CALLOUTS = Object.freeze([
     side: "right",
     sideMobile: "right",
     bubble: { x: 97, y: 91 },
-    mobileY: 74,
+    mobileY: 76,
     color: "#10b981",
     colorBg: "rgba(16, 185, 129, 0.25)",
     colorBorder: "#10b981",
@@ -247,6 +281,15 @@ const ZOOM_CONFIG = Object.freeze({
     rotY: 0,
     badge: "Cabina Sanitaria",
     subtitle: "Acero inoxidable grado alimenticio 304, con luz LED en el interior.",
+  },
+  base: {
+    pinX: 27,
+    pinY: 68.5,
+    scale: 2.25,
+    rotX: -16,
+    rotY: 0,
+    badge: "Soporte Abatible",
+    subtitle: "Acero inoxidable grado alimenticio 304, abatible y con soporte para garrafones de 10 o 4 litros.",
   },
   monedas: {
     pinX: 57.5,
@@ -332,6 +375,7 @@ const VendingPrecise3D = ({
   const [isPouring, setIsPouring] = useState(false);
   const [pourCountdown, setPourCountdown] = useState(0);
   const [uvLight, setUvLight] = useState(false);
+  const [shelfDown, setShelfDown] = useState(true);
   const [hasJug, setHasJug] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -667,6 +711,14 @@ const VendingPrecise3D = ({
     });
   }, [soundEnabled]);
 
+  const toggleShelf = useCallback(() => {
+    setShelfDown((prev) => {
+      const next = !prev;
+      if (soundEnabled) audioService.playShelfToggle(next);
+      return next;
+    });
+  }, [soundEnabled]);
+
   const resetView = (target = { x: -10, y: -12 }, duration = 400, easing = "cubic-bezier(0.25, 1, 0.5, 1)") => {
     stopInertia();
     if (resetTimeoutRef.current) {
@@ -707,6 +759,9 @@ const VendingPrecise3D = ({
     stopInertia();
     setZoomedCalloutId(id);
     setActiveCalloutId(id);
+    if (id === "base") {
+      setShelfDown(true);
+    }
     const cfg = ZOOM_CONFIG[id];
     if (cfg) {
       resetView({ x: cfg.rotX, y: cfg.rotY }, 750, "cubic-bezier(0.25, 1, 0.5, 1)");
@@ -722,6 +777,9 @@ const VendingPrecise3D = ({
     stopInertia();
     setZoomedCalloutId(nextId);
     setActiveCalloutId(nextId);
+    if (nextId === "base") {
+      setShelfDown(true);
+    }
     const cfg = ZOOM_CONFIG[nextId];
     if (cfg) {
       resetView({ x: cfg.rotX, y: cfg.rotY }, 750, "cubic-bezier(0.25, 1, 0.5, 1)");
@@ -868,6 +926,21 @@ const VendingPrecise3D = ({
             >
               <Lightbulb size={12} className={uvLight ? "text-amber-400 drop-shadow animate-pulse" : "text-slate-500"} />
               <span className="hidden sm:inline">{uvLight ? "Luz ON" : "Luz LED"}</span>
+            </button>
+
+            {/* Base abatible interior */}
+            <button
+              type="button"
+              onClick={toggleShelf}
+              className={`p-1.5 sm:px-2.5 sm:py-1 flex items-center gap-1 sm:gap-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap ${
+                shelfDown
+                  ? "bg-[#168387] text-white shadow-sm"
+                  : "hover:bg-slate-100 text-slate-700"
+              }`}
+              title={shelfDown ? "Base abajo para garrafón chico (Clic para subir)" : "Base subida para garrafón grande (Clic para bajar)"}
+            >
+              <PanelBottom size={12} className={`transition-transform duration-300 ${shelfDown ? "rotate-0" : "rotate-180"}`} />
+              <span className="hidden sm:inline">{shelfDown ? "Base" : "Base ↑"}</span>
             </button>
 
             {/* Sonido */}
@@ -1088,6 +1161,7 @@ const VendingPrecise3D = ({
                   >
                     {[
                       { id: "agua", left: "27%", top: "45%" },
+                      { id: "base", left: "27%", top: "68.5%" },
                       { id: "monedas", left: "57.5%", top: "22%" },
                       { id: "pantalla", left: "81.5%", top: "40%" },
                       { id: "tapas", left: "80.5%", top: "91%" },
@@ -1140,7 +1214,9 @@ const VendingPrecise3D = ({
                 holeHeightPx={holeHeightPx}
                 isPouring={isPouring}
                 uvLight={uvLight}
+                shelfDown={shelfDown}
                 onToggleLight={toggleLight}
+                onToggleShelf={toggleShelf}
                 makeTexOverlay={makeTexOverlay}
               />
 
@@ -1630,13 +1706,20 @@ function RearSolidBox({ title, x, y, w, h, depth, theme, makeTexOverlay }) {
   );
 }
 
-// Componente para la Cabina de Agua 3D Unificada (Caja solida continua con interior iluminado, desague, boquilla y chorro de agua)
-function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, uvLight, onToggleLight, makeTexOverlay }) {
+// Componente para la Cabina de Agua 3D Unificada (Caja solida continua con interior iluminado, desague, boquilla, base abatible y chorro de agua)
+function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, uvLight, shelfDown = true, onToggleLight, onToggleShelf, makeTexOverlay }) {
   const faceBase = "absolute overflow-hidden";
 
   // Radio proporcional para el orificio de entrada de agua y desague central
   const holeRadius = Math.round(1.7 * sc);
   const ringSize = Math.max(20, Math.round(holeRadius * 2 + 10));
+
+  // Parametros de la base / semi-caja abatible interior (para garrafon chico, con hueco central para boquilla)
+  const shelfBackGap = Math.round(depth * 0.06);
+  const shelfDepth = Math.round(depth * 0.88);
+  const shelfLipDepth = Math.max(8, Math.round(2.4 * sc));
+  const shelfHoleRadius = Math.round(4.6 * sc);
+  const shelfHoleRingSize = Math.round(shelfHoleRadius * 2 + Math.max(8, sc * 0.9));
 
   // Parametros de la boquilla cilindrica de tuberia PVC blanca
   const pvcRadius = Math.max(4, Math.round(holeRadius * 0.85));
@@ -2165,6 +2248,143 @@ function WaterCabinBox({ x, y, w, h, depth, sc = 3.5, holeHeightPx, isPouring, u
             />
           </div>
         )}
+      </div>
+
+      {/* 10B. BASE / SEMI-CAJA ABATIBLE INTERIOR (Se pliega desde la pared trasera interior hacia horizontal) */}
+      {/* Bisagra fija en la pared trasera interior */}
+      <div
+        className="absolute pointer-events-none flex items-center justify-between px-4 transition-all duration-500"
+        style={{
+          left: "6%",
+          width: "88%",
+          top: "85%",
+          height: `${Math.max(6, Math.round(1.3 * sc))}px`,
+          transform: `translateY(-50%) translateZ(-${depth - 1}px)`,
+          background: uvLight
+            ? "linear-gradient(180deg, #94a3b8 0%, #64748b 50%, #475569 100%)"
+            : "linear-gradient(180deg, #4b5563 0%, #374151 50%, #1f2937 100%)",
+          borderRadius: "2px",
+          boxShadow: "0 1px 4px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div className="w-5 h-full rounded-xs bg-white/15 border-x border-black/30" />
+        <div className="w-5 h-full rounded-xs bg-white/15 border-x border-black/30" />
+      </div>
+
+      {/* Semi-caja metalica abatible con hueco central para paso de agua / boquilla de garrafon */}
+      <div
+        data-ui="true"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onToggleShelf) onToggleShelf();
+        }}
+        title={shelfDown ? "Base para garrafón chico (Clic para subir)" : "Base plegada (Clic para bajar)"}
+        className="absolute pointer-events-auto cursor-pointer"
+        style={{
+          left: "4%",
+          width: "92%",
+          top: `calc(85% - ${shelfDepth}px)`,
+          height: `${shelfDepth}px`,
+          transformStyle: "preserve-3d",
+          transformOrigin: "bottom center",
+          transform: `translateZ(-${depth - shelfBackGap}px) rotateX(${shelfDown ? -90 : -2}deg)`,
+          transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        {/* Placa principal de la base con recorte circular pasante en el centro */}
+        <div
+          className="absolute inset-0 rounded-[3px] overflow-hidden transition-all duration-500"
+          style={{
+            background: uvLight
+              ? "radial-gradient(ellipse 85% 80% at 50% 45%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 55%, transparent 88%), linear-gradient(180deg, #64748b 0%, #4e5d6f 55%, #3d4a5a 100%)"
+              : "linear-gradient(180deg, #3c4755 0%, #2d3642 55%, #222a34 100%)",
+            border: uvLight ? "1px solid rgba(203, 213, 225, 0.55)" : "1px solid rgba(100, 116, 139, 0.45)",
+            boxShadow: uvLight
+              ? "inset 0 0 18px rgba(255, 255, 255, 0.16), inset 0 0 10px rgba(0, 0, 0, 0.35)"
+              : "inset 0 0 14px rgba(0, 0, 0, 0.6)",
+            WebkitMaskImage: `radial-gradient(circle at 50% 50%, transparent 0, transparent ${shelfHoleRadius}px, black ${shelfHoleRadius + 0.6}px, black 100%)`,
+            maskImage: `radial-gradient(circle at 50% 50%, transparent 0, transparent ${shelfHoleRadius}px, black ${shelfHoleRadius + 0.6}px, black 100%)`,
+            backfaceVisibility: "visible",
+            WebkitBackfaceVisibility: "visible",
+          }}
+        >
+          <div style={makeTexOverlay()} />
+
+          {/* Aro biselado metalico alrededor del hueco central para boquilla de garrafon */}
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center"
+            style={{ width: `${shelfHoleRingSize}px`, height: `${shelfHoleRingSize}px` }}
+          >
+            <div
+              className={`w-full h-full rounded-full border-2 flex items-center justify-center transition-all duration-500 ${
+                uvLight
+                  ? "border-slate-200/80 bg-slate-400/15 shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+                  : "border-slate-500/80 bg-slate-800/15 shadow-inner"
+              }`}
+            >
+              <div
+                className={`rounded-full border transition-all duration-500 ${
+                  uvLight ? "border-slate-300/90" : "border-slate-600/90"
+                }`}
+                style={{ width: `${shelfHoleRadius * 2 + 2}px`, height: `${shelfHoleRadius * 2 + 2}px` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Ceja frontal doblada hacia abajo (da el volumen de semi-caja visto de frente) */}
+        <div
+          className="absolute top-0 left-0 w-full origin-top overflow-hidden pointer-events-none transition-all duration-500"
+          style={{
+            height: `${shelfLipDepth}px`,
+            transform: "rotateX(90deg)",
+            background: uvLight
+              ? "linear-gradient(180deg, #94a3b8 0%, #64748b 40%, #475569 100%)"
+              : "linear-gradient(180deg, #525f70 0%, #374151 45%, #232b35 100%)",
+            borderTop: uvLight ? "1px solid rgba(255, 255, 255, 0.45)" : "1px solid rgba(148, 163, 184, 0.35)",
+            borderBottom: "1px solid rgba(15, 23, 42, 0.55)",
+            boxShadow: "inset 0 1px 2px rgba(255, 255, 255, 0.18), inset 0 -2px 4px rgba(0, 0, 0, 0.35)",
+            backfaceVisibility: "visible",
+            WebkitBackfaceVisibility: "visible",
+          }}
+        >
+          <div style={makeTexOverlay()} />
+        </div>
+
+        {/* Ceja lateral izquierda doblada hacia abajo */}
+        <div
+          className="absolute top-0 left-0 h-full origin-left overflow-hidden pointer-events-none transition-all duration-500"
+          style={{
+            width: `${shelfLipDepth}px`,
+            transform: "rotateY(-90deg)",
+            background: uvLight
+              ? "linear-gradient(90deg, #64748b 0%, #475569 100%)"
+              : "linear-gradient(90deg, #374151 0%, #1f2937 100%)",
+            borderLeft: uvLight ? "1px solid rgba(226, 232, 240, 0.35)" : "1px solid rgba(100, 116, 139, 0.3)",
+            backfaceVisibility: "visible",
+            WebkitBackfaceVisibility: "visible",
+          }}
+        >
+          <div style={makeTexOverlay()} />
+        </div>
+
+        {/* Ceja lateral derecha doblada hacia abajo */}
+        <div
+          className="absolute top-0 right-0 h-full origin-right overflow-hidden pointer-events-none transition-all duration-500"
+          style={{
+            width: `${shelfLipDepth}px`,
+            transform: "rotateY(90deg)",
+            background: uvLight
+              ? "linear-gradient(90deg, #475569 0%, #64748b 100%)"
+              : "linear-gradient(90deg, #1f2937 0%, #374151 100%)",
+            borderRight: uvLight ? "1px solid rgba(226, 232, 240, 0.35)" : "1px solid rgba(100, 116, 139, 0.3)",
+            backfaceVisibility: "visible",
+            WebkitBackfaceVisibility: "visible",
+          }}
+        >
+          <div style={makeTexOverlay()} />
+        </div>
       </div>
 
       {/* 11. PARED TRASERA INTERIOR (Acero gris oscuro satinado con luz blanca difuminada) */}
