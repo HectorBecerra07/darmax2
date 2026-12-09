@@ -91,7 +91,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
             <img 
               src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1789529491/fondo_1_h1gpyz.png", 1920)} 
               alt="Fondo Negocio de Agua" 
-              className="w-full h-full object-cover object-left sm:object-center"
+              className="w-full h-full object-cover object-[left_25%] sm:object-[center_25%] scale-[1.03] origin-top"
             />
           </motion.div>
         ) : (
@@ -102,12 +102,12 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 1.2 }}
             style={{ y: videoY, scale: videoScaleBase }}
-            className="absolute inset-0 z-0 bg-[#f8fafc] flex items-center justify-center will-change-transform overflow-hidden"
+            className="absolute inset-0 z-0 bg-white lg:bg-[#f8fafc] flex items-center justify-center will-change-transform overflow-hidden"
           >
             <img 
               src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1789529491/fondo_1_1_lqepd7.png", 1920)} 
               alt="Fondo Darmax Clean" 
-              className="w-full h-full object-cover object-right sm:object-center"
+              className="w-full h-full object-cover object-left-bottom lg:object-top translate-x-[6%] sm:translate-x-[8%] md:translate-x-[10%] lg:translate-x-[3%] translate-y-[10%] sm:translate-y-[12%] md:translate-y-[12%] lg:translate-y-0 scale-[1.15] lg:scale-[1.26] origin-top-right lg:origin-top"
             />
           </motion.div>
         )}
@@ -193,7 +193,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                     </>
                   )}
                 </h1>
-                <p className="font-montserrat not-italic max-w-[275px] min-[380px]:max-w-[300px] sm:max-w-md md:max-w-lg 2xl:max-w-xl text-slate-600 text-[13px] min-[380px]:text-sm sm:text-base md:text-lg 2xl:text-[18px] font-normal tracking-[0.035em] mb-4 min-[380px]:mb-5 [@media(min-height:750px)]:mb-6 sm:mb-8 leading-relaxed">
+                <p className="font-montserrat not-italic max-w-[275px] min-[380px]:max-w-[300px] sm:max-w-md md:max-w-lg 2xl:max-w-xl text-slate-600 text-[13px] min-[380px]:text-sm sm:text-base md:text-lg 2xl:text-[18px] font-normal tracking-[0.035em] mb-4 min-[380px]:mb-5 [@media(max-width:639px)_and_(min-height:750px)]:mb-6 sm:mb-8 leading-relaxed">
                   {mode === 'agua' 
                     ? "Invierte en tu futuro y genera ingresos 24/7 los 365 días del año."
                     : "Automatiza la venta de productos de limpieza con nuestra tecnología Vending Clean."}
@@ -235,10 +235,10 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.4 }}
-                  className="flex flex-col items-center gap-4 sm:gap-6 relative pt-6 min-[380px]:pt-8 sm:pt-10 lg:pt-0"
+                  className="w-full flex flex-col items-center gap-4 sm:gap-6 relative pt-6 min-[380px]:pt-8 sm:pt-10 lg:pt-0"
                 >
                   {/* Imagenes de Vending de Agua escalonadas segun diseno (Botonera abajo, Touch arriba, coincidiendo en altura total con el modelo clean) */}
-                  <div className="relative flex items-center justify-center w-full max-w-[340px] min-[380px]:max-w-[370px] [@media(min-height:750px)]:max-w-[420px] [@media(min-height:840px)]:max-w-[460px] sm:max-w-[440px] md:max-w-[500px] lg:max-w-[580px] xl:max-w-[660px] 2xl:max-w-[760px] -space-x-3 sm:-space-x-5 md:-space-x-6">
+                  <div className="relative flex items-center justify-center w-full max-w-[340px] min-[380px]:max-w-[370px] [@media(max-width:639px)_and_(min-height:750px)]:max-w-[420px] [@media(max-width:639px)_and_(min-height:840px)]:max-w-[460px] sm:max-w-[440px] md:max-w-[500px] lg:max-w-[580px] xl:max-w-[660px] 2xl:max-w-[760px] -space-x-3 sm:-space-x-4">
                     {/* Maquina izquierda: Botonera con marco negro (posicionada mas abajo, alineando la base) */}
                     <div className="w-1/2 flex justify-center translate-y-5 sm:translate-y-7 md:translate-y-9 lg:translate-y-12 xl:translate-y-14 z-10">
                       <motion.img 
@@ -251,7 +251,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                         loading="eager"
                         width="350"
                         height="365"
-                        className="w-full h-auto max-h-[50vh] min-[380px]:max-h-[54vh] [@media(min-height:750px)]:max-h-[58vh] [@media(min-height:840px)]:max-h-[62vh] sm:max-h-[58vh] lg:max-h-[60vh] xl:max-h-[62vh] 2xl:max-h-[65vh] object-contain drop-shadow-[0_18px_32px_rgba(0,0,0,0.22)]" 
+                        className="w-full h-auto max-h-[50vh] min-[380px]:max-h-[54vh] [@media(max-width:639px)_and_(min-height:750px)]:max-h-[58vh] [@media(max-width:639px)_and_(min-height:840px)]:max-h-[62vh] sm:max-h-[58vh] lg:max-h-[60vh] xl:max-h-[62vh] 2xl:max-h-[65vh] object-contain drop-shadow-[0_18px_32px_rgba(0,0,0,0.22)]" 
                       />
                     </div>
                     {/* Maquina derecha: Touch con marco negro (posicionada mas arriba, alcanzando el tope superior) */}
@@ -266,7 +266,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                         loading="eager"
                         width="350"
                         height="365"
-                        className="w-full h-auto max-h-[50vh] min-[380px]:max-h-[54vh] [@media(min-height:750px)]:max-h-[58vh] [@media(min-height:840px)]:max-h-[62vh] sm:max-h-[58vh] lg:max-h-[60vh] xl:max-h-[62vh] 2xl:max-h-[65vh] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.25)]" 
+                        className="w-full h-auto max-h-[50vh] min-[380px]:max-h-[54vh] [@media(max-width:639px)_and_(min-height:750px)]:max-h-[58vh] [@media(max-width:639px)_and_(min-height:840px)]:max-h-[62vh] sm:max-h-[58vh] lg:max-h-[60vh] xl:max-h-[62vh] 2xl:max-h-[65vh] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.25)]" 
                       />
                     </div>
                   </div>
@@ -278,10 +278,10 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.4 }}
-                  className="flex flex-col items-center gap-4 sm:gap-6 relative"
+                  className="w-full flex flex-col items-center gap-4 sm:gap-6 relative"
                 >
                   {/* Imagenes de Vending de Limpieza (8 y 5 productos) */}
-                  <div className="relative flex items-end justify-center w-full max-w-[290px] min-[380px]:max-w-[320px] [@media(min-height:750px)]:max-w-[360px] [@media(min-height:840px)]:max-w-[390px] sm:max-w-[440px] md:max-w-[490px] lg:max-w-[560px] xl:max-w-[640px] 2xl:max-w-[740px] -space-x-2.5 sm:-space-x-5 md:-space-x-6">
+                  <div className="relative flex items-end justify-center w-full max-w-[290px] min-[380px]:max-w-[320px] [@media(max-width:639px)_and_(min-height:750px)]:max-w-[360px] [@media(max-width:639px)_and_(min-height:840px)]:max-w-[390px] sm:max-w-[440px] md:max-w-[490px] lg:max-w-[560px] xl:max-w-[640px] 2xl:max-w-[740px] -space-x-2.5 sm:space-x-2 md:space-x-3 lg:space-x-4">
                     <motion.img 
                       initial={{ opacity: 0, x: -12, scale: 0.96 }}
                       animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -292,7 +292,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                       loading="eager"
                       width="350"
                       height="525"
-                      className="w-1/2 h-auto max-h-[48vh] min-[380px]:max-h-[53vh] [@media(min-height:750px)]:max-h-[58vh] [@media(min-height:840px)]:max-h-[62vh] sm:max-h-[66vh] lg:max-h-[68vh] xl:max-h-[70vh] 2xl:max-h-[72vh] object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.22)] z-20" 
+                      className="w-1/2 h-auto max-h-[48vh] min-[380px]:max-h-[53vh] [@media(max-width:639px)_and_(min-height:750px)]:max-h-[58vh] [@media(max-width:639px)_and_(min-height:840px)]:max-h-[62vh] sm:max-h-[66vh] lg:max-h-[68vh] xl:max-h-[70vh] 2xl:max-h-[72vh] object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.22)] z-20" 
                     />
                     <motion.img 
                       initial={{ opacity: 0, x: 12, scale: 0.96 }}
@@ -304,7 +304,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
                       loading="eager"
                       width="350"
                       height="525"
-                      className="w-1/2 h-auto max-h-[46vh] min-[380px]:max-h-[51vh] [@media(min-height:750px)]:max-h-[56vh] [@media(min-height:840px)]:max-h-[60vh] sm:max-h-[64vh] lg:max-h-[66vh] xl:max-h-[68vh] 2xl:max-h-[70vh] object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.20)] z-10" 
+                      className="w-1/2 h-auto max-h-[46vh] min-[380px]:max-h-[51vh] [@media(max-width:639px)_and_(min-height:750px)]:max-h-[56vh] [@media(max-width:639px)_and_(min-height:840px)]:max-h-[60vh] sm:max-h-[64vh] lg:max-h-[66vh] xl:max-h-[68vh] 2xl:max-h-[70vh] object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.20)] z-10" 
                     />
                   </div>
                 </motion.div>
@@ -336,7 +336,7 @@ export default function HeroBannerSlide({ onOpenTouchModal }) {
       {/* CUADROS INFERIORES: DISPONIBLES EN ESCRITORIO Y MOVIL */}
       <motion.div 
         style={{ opacity: boxesOpacity, scale: boxesScale }} 
-        className="absolute bottom-6 min-[380px]:bottom-10 [@media(min-height:750px)]:bottom-12 [@media(min-height:850px)]:bottom-14 sm:bottom-6 left-0 right-0 z-30 flex justify-center px-2 min-[380px]:px-3 sm:px-4 pointer-events-auto"
+        className="absolute bottom-6 min-[380px]:bottom-10 [@media(max-width:639px)_and_(min-height:750px)]:bottom-12 [@media(max-width:639px)_and_(min-height:850px)]:bottom-14 sm:bottom-6 left-0 right-0 z-30 flex justify-center px-2 min-[380px]:px-3 sm:px-4 pointer-events-auto"
       >
         <div className="w-full max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl bg-white/90 sm:bg-white/95 backdrop-blur-md shadow-lg sm:shadow-2xl rounded-2xl border border-white/80 overflow-hidden grid grid-cols-3 divide-x divide-slate-200/80">
           <motion.button 

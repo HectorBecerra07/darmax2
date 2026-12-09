@@ -417,17 +417,17 @@ export default function TestimoniosSection() {
   return (
     <section id="testimonios" className="relative pt-10 sm:pt-14 md:pt-16 pb-12 sm:pb-16 md:pb-20 overflow-hidden bg-white font-montserrat not-italic scroll-mt-16">
       {/* Imagen de fondo */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 overflow-hidden bg-[#fbfbfd]">
         <img 
           src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1789529491/fondo_4_bvpiur.png", 1920)} 
           alt="Fondo Darmax Historias de Éxito" 
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-[20%_36%] lg:object-[center_36%] scale-[1.16] translate-x-[6%] -translate-y-[6%] lg:translate-y-0"
         />
       </div>
 
       {/* Difuminado superior que conecta con la calculadora de arriba (#fbfbfd) */}
       <div 
-        className="absolute -top-px inset-x-0 h-12 sm:h-16 bg-gradient-to-b from-[#fbfbfd] via-[#fbfbfd]/70 to-transparent pointer-events-none z-10" 
+        className="absolute -top-px inset-x-0 h-16 sm:h-20 bg-gradient-to-b from-[#fbfbfd] via-[#fbfbfd]/75 to-transparent pointer-events-none z-10" 
         aria-hidden="true"
       />
 

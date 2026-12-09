@@ -35,6 +35,7 @@ function SnakePillLink({
   strokeEnd,
   accentStyle,
   currentTheme,
+  onClick,
 }) {
   const linkRef = useRef(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -79,6 +80,7 @@ function SnakePillLink({
     <Link
       ref={linkRef}
       to={link.href}
+      onClick={onClick}
       onMouseEnter={() => {
         measure();
         setIsHovered(true);
@@ -212,8 +214,27 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleNavClick = (href) => {
+    setNavOpen(false);
+    if (href === "/" && location.pathname === "/") {
+      scrollToTop();
+      return;
+    }
+    if (href.startsWith("/#") && location.pathname === "/") {
+      const targetId = href.slice(2);
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        const y = targetEl.getBoundingClientRect().top + window.pageYOffset - 80;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+    }
+  };
+
   const isNavLinkActive = (href) => {
-    if (href === "/") return location.pathname === "/";
+    if (href === "/") return location.pathname === "/" && location.hash !== "#calculadora-negocio";
+    if (href === "/#calculadora-negocio") {
+      return location.pathname === "/" && location.hash === "#calculadora-negocio";
+    }
     if (href === "/productos") {
       return (
         location.pathname.startsWith("/productos") ||
@@ -227,6 +248,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
     { href: "/", text: "INICIA TU NEGOCIO" },
     { href: "/nosotros", text: "NOSOTROS" },
     { href: "/proyectos-empresariales", text: "PROYECTOS" },
+    { href: "/#calculadora-negocio", text: "CALCULA TU ROI" },
     ...(FEATURE_FLAGS.STORE_ENABLED ? [{ href: "/productos", text: "TIENDA" }] : []),
     { href: "/blog", text: "BLOG" },
     { href: "/faq", text: "FAQ" },
@@ -300,7 +322,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
             </Link>
           </div>
 
-          <div className={`hidden nav:flex items-center justify-center gap-2 flex-1 px-8 ${textClass}`}>
+          <div className={`hidden nav:flex items-center justify-center gap-1.5 xl:gap-2 flex-1 px-4 xl:px-6 ${textClass}`}>
             {navLinks.map((link) => {
               const isActive = isNavLinkActive(link.href);
               return (
@@ -315,6 +337,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
                   strokeEnd={strokeEnd}
                   accentStyle={accentStyle}
                   currentTheme={currentTheme}
+                  onClick={() => handleNavClick(link.href)}
                 />
               );
             })}
@@ -423,7 +446,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
                 to={link.href} 
                 className={`px-6 py-4 rounded-2xl font-bold text-xs tracking-[0.18em] transition-all duration-300 uppercase ${isActive ? `${activeBgClass}` : "text-slate-400 hover:text-white hover:bg-white/5"}`} 
                 style={isActive && currentTheme ? accentStyle : {}}
-                onClick={() => setNavOpen(false)}
+                onClick={() => handleNavClick(link.href)}
               >
                 <span className={isActive && !currentTheme ? activeTextClass : ""}>
                   {link.text}

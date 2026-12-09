@@ -375,6 +375,13 @@ const NIVELES_CONFIG = [
     titulo: "Esencial",
     colorText: "text-[#e39b14]",
     lineColor: "bg-[#e39b14]/30",
+    dotColor: "bg-[#e39b14]",
+    desktopDotColor: "sm:bg-[#e39b14]",
+    pillBgClass: "bg-[#e39b14] shadow-md shadow-[#e39b14]/30",
+    badgeActiveClass: "bg-[#e39b14] text-white border-[#e39b14] shadow-md shadow-[#e39b14]/30",
+    badgeInactiveClass: "bg-[#e39b14]/10 text-[#e39b14] border-[#e39b14]/30 hover:bg-[#e39b14]/20",
+    desktopActiveClass: "sm:bg-[#e39b14] sm:text-white sm:border-[#e39b14] sm:shadow-md sm:shadow-[#e39b14]/30",
+    desktopInactiveClass: "sm:bg-[#e39b14]/10 sm:text-[#e39b14] sm:border-[#e39b14]/30 sm:hover:bg-[#e39b14]/20",
     ids: ["Vending", "Vending-Limpieza"],
   },
   {
@@ -383,6 +390,13 @@ const NIVELES_CONFIG = [
     titulo: "Escalable",
     colorText: "text-[#7d8c0f]",
     lineColor: "bg-[#b8cd21]/30",
+    dotColor: "bg-[#b8cd21]",
+    desktopDotColor: "sm:bg-[#b8cd21]",
+    pillBgClass: "bg-[#9db214] shadow-md shadow-[#b8cd21]/30",
+    badgeActiveClass: "bg-[#9db214] text-white border-[#9db214] shadow-md shadow-[#b8cd21]/30",
+    badgeInactiveClass: "bg-[#b8cd21]/10 text-[#7d8c0f] border-[#b8cd21]/30 hover:bg-[#b8cd21]/20",
+    desktopActiveClass: "sm:bg-[#9db214] sm:text-white sm:border-[#9db214] sm:shadow-md sm:shadow-[#b8cd21]/30",
+    desktopInactiveClass: "sm:bg-[#b8cd21]/10 sm:text-[#7d8c0f] sm:border-[#b8cd21]/30 sm:hover:bg-[#b8cd21]/20",
     ids: ["Purificadora", "Duo-Emprendedor"],
   },
   {
@@ -391,6 +405,14 @@ const NIVELES_CONFIG = [
     titulo: "Premium",
     colorText: "text-[#009e9e]",
     lineColor: "bg-[#00bcbc]/30",
+    dotColor: "bg-[#00bcbc]",
+    desktopDotColor: "sm:bg-[#00bcbc]",
+    pillBgClass: "bg-[#00bcbc] shadow-md shadow-[#00bcbc]/30",
+    dotPulse: true,
+    badgeActiveClass: "bg-[#00bcbc] text-white border-[#00bcbc] shadow-md shadow-[#00bcbc]/30",
+    badgeInactiveClass: "bg-[#00bcbc]/10 text-[#009e9e] border-[#00bcbc]/30 hover:bg-[#00bcbc]/20",
+    desktopActiveClass: "sm:bg-[#00bcbc] sm:text-white sm:border-[#00bcbc] sm:shadow-md sm:shadow-[#00bcbc]/30",
+    desktopInactiveClass: "sm:bg-[#00bcbc]/10 sm:text-[#009e9e] sm:border-[#00bcbc]/30 sm:hover:bg-[#00bcbc]/20",
     ids: ["Tridente", "Megalodon"],
   },
 ];
@@ -712,9 +734,12 @@ const IniciaNegocio = () => {
 
   const selectedModels = modelosData.filter((m) => selected.includes(m.id));
 
-  // Estado y orden para acordeón de modelos en vista móvil
+  // Estado y orden para acordeón de modelos en vista móvil y navegación por nivel
+  const [activeDesktopNivel, setActiveDesktopNivel] = useState(null);
   const [activeMobileIndex, setActiveMobileIndex] = useState(0);
   const mobileCarouselRef = useRef(null);
+  const programmaticTargetRef = useRef(null);
+  const programmaticTimeoutRef = useRef(null);
 
   const todosLosModelos = useMemo(() => {
     const order = ["Vending", "Vending-Limpieza", "Purificadora", "Duo-Emprendedor", "Tridente", "Megalodon"];
@@ -722,14 +747,38 @@ const IniciaNegocio = () => {
   }, [modelosData]);
 
   const activeMobileNivel = useMemo(() => {
-    if (activeMobileIndex < 2) {
-      return { num: "Nivel 01", title: "Esencial", color: "text-[#e39b14]", line: "bg-[#e39b14]/30" };
+    const currentModel = todosLosModelos[activeMobileIndex] || todosLosModelos[0];
+    const matchedIdx = currentModel
+      ? NIVELES_CONFIG.findIndex((n) => n.ids.includes(currentModel.id))
+      : 0;
+    const safeIdx = matchedIdx >= 0 ? matchedIdx : 0;
+    const nivel = NIVELES_CONFIG[safeIdx];
+    return {
+      index: safeIdx,
+      key: nivel.nivelKey,
+      num: nivel.badgeNum,
+      title: nivel.titulo,
+      color: nivel.colorText,
+      line: nivel.lineColor,
+      pillBgClass: nivel.pillBgClass,
+    };
+  }, [todosLosModelos, activeMobileIndex]);
+
+  const clearProgrammaticScroll = useCallback(() => {
+    programmaticTargetRef.current = null;
+    if (programmaticTimeoutRef.current) {
+      clearTimeout(programmaticTimeoutRef.current);
+      programmaticTimeoutRef.current = null;
     }
-    if (activeMobileIndex < 4) {
-      return { num: "Nivel 02", title: "Escalable", color: "text-[#7d8c0f]", line: "bg-[#b8cd21]/30" };
-    }
-    return { num: "Nivel 03", title: "Premium", color: "text-[#009e9e]", line: "bg-[#00bcbc]/30" };
-  }, [activeMobileIndex]);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimeoutRef.current) {
+        clearTimeout(programmaticTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleMobileScroll = useCallback(() => {
     if (!mobileCarouselRef.current) return;
@@ -746,8 +795,16 @@ const IniciaNegocio = () => {
         closestIdx = idx;
       }
     });
+
+    if (programmaticTargetRef.current !== null) {
+      if (closestIdx === programmaticTargetRef.current && minDiff < 16) {
+        clearProgrammaticScroll();
+      }
+      return;
+    }
+
     setActiveMobileIndex((prev) => (prev !== closestIdx ? closestIdx : prev));
-  }, []);
+  }, [clearProgrammaticScroll]);
 
   const scrollToCard = useCallback((index) => {
     if (!mobileCarouselRef.current) return;
@@ -755,11 +812,39 @@ const IniciaNegocio = () => {
     const cardNodes = container.querySelectorAll(".modelo-card-item");
     const targetCard = cardNodes[index];
     if (targetCard) {
+      clearProgrammaticScroll();
+      programmaticTargetRef.current = index;
+      setActiveMobileIndex(index);
+      programmaticTimeoutRef.current = setTimeout(() => {
+        programmaticTargetRef.current = null;
+        programmaticTimeoutRef.current = null;
+      }, 700);
+
       const cardCenter = targetCard.offsetLeft + targetCard.offsetWidth / 2;
       const targetScroll = cardCenter - container.offsetWidth / 2;
       container.scrollTo({ left: targetScroll, behavior: "smooth" });
     }
-  }, []);
+  }, [clearProgrammaticScroll]);
+
+  const handleJumpToNivel = useCallback((nivel) => {
+    setActiveDesktopNivel(nivel.nivelKey);
+
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      // En móvil: posiciona el carrusel en la primera tarjeta de ese nivel sin rebote intermedio
+      const firstIndex = todosLosModelos.findIndex((m) => nivel.ids.includes(m.id));
+      if (firstIndex !== -1) {
+        scrollToCard(firstIndex);
+      }
+      return;
+    }
+
+    // En tablet/escritorio: desplaza suavemente al bloque de ese nivel
+    const targetSection = document.getElementById(`nivel-${nivel.nivelKey}`);
+    if (targetSection) {
+      const y = targetSection.getBoundingClientRect().top + window.pageYOffset - 96;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }
+  }, [todosLosModelos, scrollToCard]);
 
   // Centrar la primera tarjeta al montar en vista móvil
   useEffect(() => {
@@ -782,7 +867,7 @@ const IniciaNegocio = () => {
         id="ROI"
         className="relative py-12 sm:py-16 md:py-20 overflow-hidden z-30 bg-[#f8fafc] not-italic"
       >
-        {/* IMAGEN DE FONDO */}
+        {/* IMAGEN DE FONDO (comentada temporalmente por si se regresa)
         <div className="absolute inset-0 z-0">
           <img 
             src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1789529491/fondo_2_rugkl2.png", 1920)} 
@@ -790,6 +875,7 @@ const IniciaNegocio = () => {
             className="w-full h-full object-cover object-center"
           />
         </div>
+        */}
 
         {/* Difuminado superior suave que conecta con las tarjetas de métricas de arriba */}
         <div 
@@ -928,9 +1014,9 @@ const IniciaNegocio = () => {
           {/* NARRATIVA DE ENTRADA */}
           <motion.div
             {...slideInRight(0, "Elige la escala de tu próximo éxito")}
-            className="flex flex-col items-center text-center mb-10 sm:mb-16 mx-auto"
+            className="flex flex-col items-center text-center mb-10 sm:mb-16 mx-auto w-full"
           >
-            <div className="max-w-4xl flex flex-col items-center">
+            <div className="w-full max-w-4xl flex flex-col items-center">
               <span className="font-montserrat not-italic text-[#168387] font-bold tracking-[0.2em] sm:tracking-[0.3em] text-xs sm:text-sm uppercase mb-2 sm:mb-2.5 block">
                 TU PRÓXIMO ÉXITO SE VE ASÍ
               </span>
@@ -945,19 +1031,69 @@ const IniciaNegocio = () => {
               <div className="text-slate-600 font-montserrat not-italic text-sm sm:text-base md:text-lg font-normal leading-relaxed text-center mb-4 sm:mb-6 max-w-2xl">
                 <p>Desde modelos de negocio totalmente automáticos hasta modelos híbridos para generar más ingresos.</p>
               </div>
-              <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-2 sm:mt-4">
-                <div className="flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-[#e39b14]/10 rounded-xl border border-[#e39b14]/30 shadow-sm">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#e39b14]" />
-                  <span className="text-xs font-medium text-[#e39b14] uppercase tracking-widest font-montserrat not-italic">Esencial</span>
+              {/* MÓVIL: Cápsula segmentada unificada con indicador deslizante acelerado por GPU */}
+              <div className="sm:hidden w-full max-w-[355px] mx-auto mt-2">
+                <div className="relative w-full grid grid-cols-3 p-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${activeMobileNivel.pillBgClass}`}
+                    style={{
+                      width: "calc((100% - 8px) / 3)",
+                      transform: `translateX(${activeMobileNivel.index * 100}%)`,
+                    }}
+                  />
+                  {NIVELES_CONFIG.map((nivel) => {
+                    const isMobileActive = activeMobileNivel.key === nivel.nivelKey;
+                    return (
+                      <button
+                        key={nivel.nivelKey}
+                        type="button"
+                        onClick={() => handleJumpToNivel(nivel)}
+                        aria-label={`Ir al nivel ${nivel.titulo}`}
+                        aria-pressed={isMobileActive}
+                        className={`relative z-10 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-full transition-colors duration-300 cursor-pointer select-none ${
+                          isMobileActive ? "text-white" : "text-slate-600 active:text-slate-900"
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 transition-colors duration-300 ${
+                            isMobileActive ? "bg-white" : nivel.dotColor
+                          } ${nivel.dotPulse ? "animate-pulse" : ""}`}
+                        />
+                        <span className="text-[10px] min-[380px]:text-[11px] font-semibold uppercase tracking-[0.09em] font-montserrat not-italic whitespace-nowrap">
+                          {nivel.titulo}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-[#b8cd21]/10 rounded-xl border border-[#b8cd21]/30 shadow-sm">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#b8cd21]" />
-                  <span className="text-xs font-medium text-[#7d8c0f] uppercase tracking-widest font-montserrat not-italic">Escalable</span>
-                </div>
-                <div className="flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-[#00bcbc]/10 rounded-xl border border-[#00bcbc]/30 shadow-sm">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#00bcbc] animate-pulse" />
-                  <span className="text-xs font-medium text-[#009e9e] uppercase tracking-widest font-montserrat not-italic">Premium</span>
-                </div>
+              </div>
+
+              {/* TABLET Y ESCRITORIO: Badges independientes interactivos */}
+              <div className="hidden sm:flex flex-wrap items-center justify-center gap-4 mt-4">
+                {NIVELES_CONFIG.map((nivel) => {
+                  const isDesktopActive = activeDesktopNivel === nivel.nivelKey;
+                  return (
+                    <button
+                      key={nivel.nivelKey}
+                      type="button"
+                      onClick={() => handleJumpToNivel(nivel)}
+                      aria-label={`Ir al nivel ${nivel.titulo}`}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border shadow-sm transition-all duration-300 cursor-pointer active:scale-95 ${
+                        isDesktopActive ? nivel.badgeActiveClass : nivel.badgeInactiveClass
+                      }`}
+                    >
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                          isDesktopActive ? "bg-white" : nivel.dotColor
+                        } ${nivel.dotPulse ? "animate-pulse" : ""}`}
+                      />
+                      <span className="text-xs font-medium uppercase tracking-widest font-montserrat not-italic whitespace-nowrap">
+                        {nivel.titulo}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </motion.div>
@@ -1023,6 +1159,8 @@ const IniciaNegocio = () => {
             <div 
               ref={mobileCarouselRef}
               onScroll={handleMobileScroll}
+              onTouchStart={clearProgrammaticScroll}
+              onPointerDown={clearProgrammaticScroll}
               className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pt-7 pb-4 -mx-4 px-0 no-scrollbar items-center"
               style={{
                 WebkitOverflowScrolling: "touch",
@@ -1069,7 +1207,8 @@ const IniciaNegocio = () => {
             <div className="flex items-center justify-center gap-1.5 mt-4">
               {todosLosModelos.map((m, idx) => {
                 const isActive = activeMobileIndex === idx;
-                const activeDotBg = idx < 2 ? "bg-[#e39b14]" : idx < 4 ? "bg-[#b8cd21]" : "bg-[#00bcbc]";
+                const matchedNivel = NIVELES_CONFIG.find((n) => n.ids.includes(m.id));
+                const activeDotBg = matchedNivel ? matchedNivel.dotColor : "bg-[#168387]";
                 return (
                   <button
                     key={m.id}
@@ -1094,7 +1233,7 @@ const IniciaNegocio = () => {
             {NIVELES_CONFIG.map((nivel, idx) => {
               const modelosNivel = modelosData.filter((m) => nivel.ids.includes(m.id));
               return (
-                <div key={nivel.nivelKey} className="w-full">
+                <div key={nivel.nivelKey} id={`nivel-${nivel.nivelKey}`} className="w-full scroll-mt-24">
                   <motion.div
                     {...slideInRight(0.06 * (idx + 1))}
                     className="flex items-center gap-4 sm:gap-6 mb-8 sm:mb-10"
@@ -1195,17 +1334,17 @@ const IniciaNegocio = () => {
         className="relative pt-8 sm:pt-10 md:pt-12 pb-10 sm:pb-14 md:pb-16 overflow-hidden z-30 bg-[#f8fafc] font-montserrat not-italic"
       >
         {/* IMAGEN DE FONDO */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 overflow-hidden">
           <img 
             src={optimizeCloudinaryUrl("https://res.cloudinary.com/dunrpwsfq/image/upload/v1789529491/fondo_3_l5khnn.png", 1920)} 
             alt="Fondo Purificación Inteligente" 
-            className="w-full h-full object-cover object-center"
+            className="w-full h-full object-cover object-[10%_20%] lg:object-[center_20%] scale-[1.28] translate-x-[11%]"
           />
         </div>
 
         {/* Difuminado superior suave */}
         <div 
-          className="absolute -top-px inset-x-0 h-10 sm:h-16 bg-gradient-to-b from-[#f8fafc] via-[#f8fafc]/70 to-transparent pointer-events-none z-10" 
+          className="absolute -top-px inset-x-0 h-12 sm:h-16 bg-gradient-to-b from-[#f8fafc] via-[#f8fafc]/70 to-transparent pointer-events-none z-10" 
           aria-hidden="true"
         />
 

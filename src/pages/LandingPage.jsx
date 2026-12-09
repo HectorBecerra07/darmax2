@@ -141,22 +141,24 @@ const MetricCounter = React.memo(({ value, suffix = "" }) => {
 
 const MetricCard = React.memo(({ title, value, suffix, icon: Icon, delay = 0 }) => (
   <motion.div 
-    initial={{ opacity: 0, y: 25 }}
+    initial={{ opacity: 0, y: 20 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, amount: 0.15 }}
-    transition={{ duration: 0.55, delay, ease: "easeOut" }}
-    whileHover={{ y: -6, transition: { duration: 0.25 } }}
-    className="relative px-5 py-4 sm:px-6 sm:py-6 rounded-[1.75rem] sm:rounded-3xl bg-white border border-cyan-100 shadow-xl shadow-cyan-900/5 group overflow-hidden cursor-default transition-shadow hover:shadow-2xl hover:shadow-cyan-900/10 max-w-[265px] min-[380px]:max-w-[285px] sm:max-w-none mx-auto w-full flex flex-col justify-center items-center font-montserrat not-italic"
+    transition={{ duration: 0.5, delay, ease: "easeOut" }}
+    whileHover={{ y: -4, transition: { duration: 0.25 } }}
+    className="relative pl-2.5 pr-5 py-2.5 sm:pl-3 sm:pr-6 sm:py-3 md:pl-2.5 md:pr-4 lg:pl-3 lg:pr-7 lg:py-3 rounded-full bg-white border border-cyan-100/90 shadow-lg shadow-cyan-900/5 group overflow-hidden cursor-default transition-[border-color,box-shadow] duration-300 hover:border-[#24d4da]/60 hover:shadow-xl hover:shadow-cyan-900/10 max-w-[300px] sm:max-w-[330px] md:max-w-none mx-auto w-full flex items-center gap-3.5 md:gap-3 lg:gap-4 font-montserrat not-italic"
   >
-    <div className="absolute top-0 right-0 -mr-10 -mt-10 w-28 h-28 sm:w-28 sm:h-28 bg-cyan-50 rounded-full group-hover:scale-150 transition-transform duration-700 opacity-50" />
-    <div className="relative z-10 flex flex-col items-center text-center">
-      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-[#168387] text-white flex items-center justify-center mb-2 sm:mb-4 shadow-lg shadow-cyan-600/20 group-hover:rotate-12 group-hover:scale-110 transition-all duration-300">
-        <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
-      </div>
-      <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-slate-900 tracking-tight mb-1 sm:mb-1.5 font-montserrat not-italic">
+    <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-cyan-50/70 to-transparent opacity-60 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+    <div className="relative z-10 w-12 h-12 md:w-11 md:h-11 lg:w-14 lg:h-14 rounded-full bg-gradient-to-r from-[#288EB9] to-[#1DB3BA] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#1DB3BA]/25 group-hover:scale-105 group-hover:rotate-6 transition-transform duration-300">
+      <Icon className="w-6 h-6 md:w-5 md:h-5 lg:w-7 lg:h-7 stroke-[1.9]" />
+    </div>
+    <div className="relative z-10 flex flex-col items-start text-left min-w-0">
+      <div className="text-2xl sm:text-[26px] md:text-2xl lg:text-[28px] font-bold text-slate-900 tracking-tight leading-none font-montserrat not-italic">
         <MetricCounter value={value} suffix={suffix} />
       </div>
-      <p className="text-[#168387] font-semibold uppercase tracking-wider text-xs sm:text-[13px] font-montserrat not-italic">{title}</p>
+      <p className="text-[#168387] font-semibold uppercase tracking-wider text-[11px] md:text-[10px] lg:text-xs leading-tight mt-1 whitespace-nowrap font-montserrat not-italic">
+        {title}
+      </p>
     </div>
   </motion.div>
 ));
@@ -727,9 +729,9 @@ export default function LandingPage() {
         <HeroBannerSlide onOpenTouchModal={handleOpenTouchModal} />
 
         {/* SECCIÓN DE AUTORIDAD (Conecta fluidamente con ROI) */}
-        <section className="py-12 sm:py-14 bg-[#f8fafc] border-t border-slate-200/80 relative">
-          <div className="max-w-5xl mx-auto px-4 sm:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-6 lg:gap-8">
+        <section className="py-8 sm:py-10 md:py-12 bg-[#f8fafc] border-t border-slate-200/80 relative">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4 lg:gap-6">
               <MetricCard title="Equipos Instalados" value="350" suffix="+" icon={CheckBadgeIcon} delay={0} />
               <MetricCard title="Negocios Rentables" value="280" suffix="+" icon={ChartBarIcon} delay={0.12} />
               <MetricCard title="Litros Purificados" value="10" suffix="M+" icon={Droplet} delay={0.24} />
@@ -749,7 +751,7 @@ export default function LandingPage() {
         </div>
 
         {/* CALCULADORA INTEGRADA */}
-        <section id="calculadora-negocio" className="bg-[#fbfbfd] flex flex-col items-center justify-center w-full font-montserrat not-italic overflow-hidden py-8 sm:py-12">
+        <section id="calculadora-negocio" className="bg-[#fbfbfd] flex flex-col items-center justify-center w-full font-montserrat not-italic overflow-hidden py-8 sm:py-12 scroll-mt-20">
           
           <div className="max-w-6xl mx-auto px-0 sm:px-6 w-full flex flex-col">
             {/* Header Calculadora: Título a la izquierda y Switch a la derecha */}
