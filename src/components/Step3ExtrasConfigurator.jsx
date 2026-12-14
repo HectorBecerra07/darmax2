@@ -479,8 +479,8 @@ export default function Step3ExtrasConfigurator({
       return {
         text: "ALTAMENTE RECOMENDADO",
         badgeClasses: "bg-[#9aedeb] text-[#19715b]",
-        cardClasses: "bg-[#effdff] border-[#ccf7fd] hover:border-[#9aedeb] shadow-2xs",
-        selectedCardClasses: "bg-[#effdff] border-[#00949f]/70 ring-1 ring-[#00949f]/20 shadow-xs",
+        cardClasses: "bg-[#f5ffff] border-[#ccf7fd] hover:border-[#9aedeb] shadow-2xs",
+        selectedCardClasses: "bg-[#f5ffff] border-[#00949f]/70 ring-1 ring-[#00949f]/20 shadow-xs",
       };
     }
     return {
@@ -1074,7 +1074,7 @@ export default function Step3ExtrasConfigurator({
                       onClick={option.onSelectOption}
                       className={`list-none relative overflow-hidden border rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 cursor-pointer transition-all duration-200 text-left ${
                         option.isSelected
-                          ? "bg-[#effdff] border-[#00949f]/70 ring-1 ring-[#00949f]/20 shadow-xs"
+                          ? "bg-[#f5ffff] border-[#00949f]/70 ring-1 ring-[#00949f]/20 shadow-xs"
                           : "bg-white border-slate-200 hover:border-slate-300 shadow-2xs"
                       }`}
                     >
