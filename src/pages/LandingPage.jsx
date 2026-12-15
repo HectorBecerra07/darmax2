@@ -496,7 +496,7 @@ const DashboardResults = React.memo(function DashboardResults({ data }) {
    CALCULADORA: VISTA DE AGUA
 ========================================================= */
 const AguaView = React.memo(function AguaView() {
-  const [precioVenta, setPrecioVenta] = useState(25);
+  const [precioVenta, setPrecioVenta] = useState(30);
   const [ventasDia, setVentasDia] = useState("30");
   const [diasOp, setDiasOp] = useState("28");
   const [costoPipa, setCostoPipa] = useState("2700");
