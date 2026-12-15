@@ -45,8 +45,8 @@ const fadeUp = {
 /* --- Data --- */
 const purificadoraModels = [
   {
-    id: "Neptuno",
-    name: "Mostrador Neptuno Tradicional",
+    id: "mostrador-tradicional",
+    name: "Mostrador Tradicional",
     tagline: "El Estándar de Oro",
     price: "$52,950",
     gradient: "from-[#A5B4FC] to-[#7DD3FC]",
@@ -63,8 +63,8 @@ const purificadoraModels = [
     ]
   },
   {
-    id: "NeptunoAPlus",
-    name: "Mostrador Neptuno + Ósmosis Inversa",
+    id: "mostrador-osmosis-inversa",
+    name: "Mostrador Ósmosis Inversa",
     tagline: "Pureza Embajador",
     price: "$80,950",
     gradient: "from-[#7DD3FC] to-[#67E8F9]",
@@ -121,8 +121,8 @@ const requirements = [
 
 const faqs = [
   {
-    q: "¿Qué diferencia al Mostrador Neptuno de una purificadora convencional?",
-    a: "El Mostrador Neptuno integra en una sola unidad compacta y profesional el lavado interior, exterior y el llenado doble, eliminando la necesidad de múltiples estaciones separadas.",
+    q: "¿Qué diferencia a la Purificadora de Mostrador Darmax de una purificadora convencional?",
+    a: "La Purificadora de Mostrador Darmax integra en una sola unidad compacta y profesional el lavado interior, exterior y el llenado doble, eliminando la necesidad de múltiples estaciones separadas.",
   },
   {
     q: "¿Cuándo debo elegir la versión con Ósmosis Inversa?",
@@ -257,13 +257,13 @@ export default function PurificadoraInfo() {
   return (
     <div className="min-h-screen bg-white selection:bg-[#7DD3FC] selection:text-indigo-900 font-sans overflow-x-hidden">
       <Helmet>
-        <title>Planta Purificadora Neptuno | Ingeniería Darmax</title>
-        <meta name="description" content="Conoce la planta purificadora con Mostrador Neptuno. Estaciones de lavado y llenado en acero inoxidable con ósmosis inversa." />
+        <title>Planta Purificadora de Mostrador | Ingeniería Darmax</title>
+        <meta name="description" content="Conoce nuestras plantas purificadoras Mostrador Tradicional y Mostrador Ósmosis Inversa. Estaciones de lavado y llenado en acero inoxidable." />
       </Helmet>
 
       <SEO 
-        title="Mostrador Neptuno - Planta Purificadora Profesional"
-        description="Ficha técnica del Mostrador Neptuno. Tecnología de purificación industrial con ósmosis inversa y tarjas inoxidables."
+        title="Purificadora de Mostrador - Tradicional y Ósmosis Inversa"
+        description="Ficha técnica de Mostrador Tradicional y Mostrador Ósmosis Inversa. Tecnología de purificación industrial y tarjas inoxidables."
       />
 
       {/* HERO SECTION */}
@@ -271,7 +271,7 @@ export default function PurificadoraInfo() {
         <div className="absolute inset-0 z-0">
           <img
             src="/img/vending/mostrador.png"
-            alt="Mostrador Darmax Neptuno"
+            alt="Purificadora de Mostrador Darmax"
             className="w-full h-full object-cover opacity-20"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#A5B4FC]/40 via-slate-900/60 to-slate-900" />
@@ -281,14 +281,14 @@ export default function PurificadoraInfo() {
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 w-full">
           <motion.div initial="initial" whileInView="whileInView" viewport={{ once: true }} variants={fadeUp} className="max-w-3xl">
             <span className="inline-block px-5 py-1.5 rounded-full bg-indigo-500/10 text-[#A5B4FC] text-[10px] font-black uppercase tracking-[0.3em] mb-8 border border-indigo-500/20 backdrop-blur-sm">
-              Neptuno Series Identity
+              Purificadora de Mostrador
             </span>
             <h1 className="text-4xl sm:text-6xl md:text-8xl font-black text-white tracking-tighter leading-tight mb-8">
               Pureza que <br />
               se nota <span className="inline-block pb-2 pr-6 text-transparent bg-clip-text bg-gradient-to-r from-[#A5B4FC] to-[#67E8F9]">al instante.</span>
             </h1>
             <p className="text-lg sm:text-xl text-slate-300 mb-12 max-w-xl leading-relaxed">
-              El Mostrador Neptuno redefine la eficiencia operativa con un diseño estético y componentes de grado industrial. Tu planta, tu éxito.
+              Nuestra Purificadora de Mostrador redefine la eficiencia operativa con un diseño estético y componentes de grado industrial. Tu planta, tu éxito.
             </p>
             <div className="flex flex-wrap gap-5">
               <Link
@@ -312,7 +312,7 @@ export default function PurificadoraInfo() {
       <section id="modelos" className="py-24 sm:py-32 bg-white">
         <div className="max-w-7xl mx-auto px-6 sm:px-10">
           <SectionTitle 
-            eyebrow="Configuraciones Neptuno"
+            eyebrow="Configuraciones de Mostrador"
             title="Dos niveles de"
             highlight="purificación industrial."
           />
@@ -375,7 +375,7 @@ export default function PurificadoraInfo() {
           <SectionTitle 
             eyebrow="Personalización"
             title="Completa tu"
-            highlight="planta Neptuno."
+            highlight="planta purificadora."
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {extras.map((extra, i) => (
@@ -409,7 +409,7 @@ export default function PurificadoraInfo() {
                 highlight="requerimientos."
               />
               <p className="text-[#E0E7FF] text-lg mb-12 leading-relaxed font-medium">
-                La planta Neptuno es un activo de alta rentabilidad. Te asesoramos en cada detalle técnico para asegurar una operación fluida desde el primer día.
+                Nuestra planta purificadora de mostrador es un activo de alta rentabilidad. Te asesoramos en cada detalle técnico para asegurar una operación fluida desde el primer día.
               </p>
               
               <div className="space-y-6">

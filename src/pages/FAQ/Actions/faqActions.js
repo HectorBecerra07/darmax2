@@ -82,7 +82,7 @@ export const buildFaqItems = (dbSummary = null) => {
 
   const modelsCatalogAnswer = dbSummary
     ? `Actualmente contamos con ${dbSummary.modelCount} soluciones configurables en plataforma (${dbSummary.modelNames.slice(0, 6).join(", ")}${dbSummary.modelNames.length > 6 ? ", entre otras" : ""}), con inversión base desde ${minPriceText}${dbSummary.hasAlcalinaOption ? " y opción de agua alcalina en modelos compatibles" : ""}. Puedes cotizar y personalizar cada equipo al instante en nuestro configurador.`
-    : `Contamos con máquinas Vending Tradicional y Touch, Purificadoras de Mostrador Neptuno, Vending de Limpieza de 5 y 8 líneas, y paquetes integrales como Dúo Emprendedor, Tridente y Megalodón, con inversión inicial desde ${minPriceText} según modelo y equipamiento.`;
+    : `Contamos con máquinas Vending Tradicional y Touch, Purificadoras de Mostrador (Tradicional y Ósmosis Inversa), Vending de Limpieza de 5 y 8 líneas, y paquetes integrales como Dúo Emprendedor, Tridente y Megalodón, con inversión inicial desde ${minPriceText} según modelo y equipamiento.`;
 
   const tinacoAnswerNote =
     dbSummary?.tinacoCapacities?.length > 0
@@ -113,11 +113,11 @@ export const buildFaqItems = (dbSummary = null) => {
       a: "Se recomienda cuando el agua de tu localidad presenta altos niveles de sarro, sales disueltas o minerales pesados. El sistema de Ósmosis Inversa industrial con bomba multietapas elimina hasta el 99% de sales y sarro, entregando agua con sabor ligero y pureza de nivel embotelladora premium.",
     },
     {
-      id: "eq-neptuno",
+      id: "eq-mostrador",
       categoryId: FAQ_CATEGORY_IDS.EQUIPOS,
-      q: "¿Cuál es la capacidad de la Purificadora Neptuno y qué la distingue?",
-      a: "Dependiendo de la configuración (estándar o APlus con ósmosis), alcanza entre ~600 y ~800 garrafones diarios. Integra en una sola unidad de acero inoxidable 304 grado alimenticio el lavado interior, lavado exterior y llenado doble simultáneo, junto con desinfección UV de 30 LPM, ozono y presurizador automático.",
-      action: { label: "Ver Purificadora Neptuno", to: "/purificadora-info" },
+      q: "¿Cuál es la capacidad de la Purificadora de Mostrador y qué la distingue?",
+      a: "Dependiendo de la configuración (Mostrador Tradicional o Mostrador Ósmosis Inversa), alcanza entre ~600 y ~800 garrafones diarios. Integra en una sola unidad de acero inoxidable 304 grado alimenticio el lavado interior, lavado exterior y llenado doble simultáneo, junto con desinfección UV de 30 LPM, ozono y presurizador automático.",
+      action: { label: "Ver Purificadora de Mostrador", to: "/purificadora-info" },
     },
     {
       id: "eq-limpieza",
@@ -130,7 +130,7 @@ export const buildFaqItems = (dbSummary = null) => {
       id: "eq-paquetes",
       categoryId: FAQ_CATEGORY_IDS.EQUIPOS,
       q: "¿En qué se diferencian Dúo Emprendedor, Tridente y Megalodón?",
-      a: "Son soluciones híbridas para diversificar ingresos: Dúo Emprendedor combina Vending de Agua + Vending Clean 5 de forma independiente; Tridente integra Mostrador Neptuno, Vending de Agua y Vending de Limpieza en un local de 30 a 40 m²; y Megalodón escala a zonas de tráfico masivo sumando 8 canales de limpieza y doble almacenamiento de gran capacidad.",
+      a: "Son soluciones híbridas para diversificar ingresos: Dúo Emprendedor combina Vending de Agua + Vending Clean 5 de forma independiente; Tridente integra Purificadora de Mostrador, Vending de Agua y Vending de Limpieza en un local de 30 a 40 m²; y Megalodón escala a zonas de tráfico masivo sumando 8 canales de limpieza y doble almacenamiento de gran capacidad.",
     },
 
     // 2. INICIAR UN NEGOCIO
@@ -173,7 +173,7 @@ export const buildFaqItems = (dbSummary = null) => {
       id: "inst-requisitos",
       categoryId: FAQ_CATEGORY_IDS.INSTALACION,
       q: "¿Qué espacio y adecuaciones necesito preparar en mi local?",
-      a: "Los requisitos dependen del equipo: una Vending de Agua requiere mínimo 12 m² y muro de empotre de 81 × 81 cm a 90 cm de altura; una Vending de Limpieza necesita desde 2 m² y muro de 96 × 58 cm a 75 cm del suelo; y una Purificadora Neptuno o paquete integral sugiere 30 a 45 m². En todos los casos requieres toma de agua de red, drenaje (3/4\" o 2\" según equipo) y contactos eléctricos 127V con tierra física y regulador de voltaje.",
+      a: "Los requisitos dependen del equipo: una Vending de Agua requiere mínimo 12 m² y muro de empotre de 81 × 81 cm a 90 cm de altura; una Vending de Limpieza necesita desde 2 m² y muro de 96 × 58 cm a 75 cm del suelo; y una Purificadora de Mostrador o paquete integral sugiere 30 a 45 m². En todos los casos requieres toma de agua de red, drenaje (3/4\" o 2\" según equipo) y contactos eléctricos 127V con tierra física y regulador de voltaje.",
     },
     {
       id: "inst-no-incluye",
