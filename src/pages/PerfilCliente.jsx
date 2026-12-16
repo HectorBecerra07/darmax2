@@ -12,13 +12,19 @@ import {
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import { useUser } from "../context/UserContext";
+import { FEATURE_FLAGS } from "../config/featureFlags";
 import SEO from "../components/SEO";
 import PerfilDatosTab from "../components/perfil/PerfilDatosTab";
 import PerfilPedidosTab from "../components/perfil/PerfilPedidosTab";
 import PerfilCotizacionesTab from "../components/perfil/PerfilCotizacionesTab";
 import PerfilCuponesTab from "../components/perfil/PerfilCuponesTab";
 
-const VALID_TABS = new Set(["datos", "pedidos", "cotizaciones", "cupones"]);
+const SHOW_ORDERS_TAB = FEATURE_FLAGS.STORE_ENABLED || FEATURE_FLAGS.CART_ENABLED;
+const VALID_TABS = new Set(
+  SHOW_ORDERS_TAB
+    ? ["datos", "pedidos", "cotizaciones", "cupones"]
+    : ["datos", "cotizaciones", "cupones"]
+);
 const ease = [0.22, 1, 0.36, 1];
 
 export default function PerfilCliente() {
@@ -115,13 +121,17 @@ export default function PerfilCliente() {
   useEffect(() => {
     if (token) {
       fetchCotizaciones();
-      fetchPedidos();
+      if (SHOW_ORDERS_TAB) {
+        fetchPedidos();
+      }
     }
     fetchCupones();
   }, [token, fetchCotizaciones, fetchPedidos, fetchCupones]);
 
   const handleRefreshAll = async () => {
-    await Promise.all([fetchCotizaciones(), fetchPedidos(), fetchCupones()]);
+    const tasks = [fetchCotizaciones(), fetchCupones()];
+    if (SHOW_ORDERS_TAB) tasks.push(fetchPedidos());
+    await Promise.all(tasks);
     toast.success("Información actualizada.");
   };
 
@@ -169,12 +179,16 @@ export default function PerfilCliente() {
       label: "Mis Datos y Dirección",
       icon: UserCircleIcon,
     },
-    {
-      key: "pedidos",
-      label: "Mis Pedidos",
-      icon: ShoppingBagIcon,
-      count: pedidos.length,
-    },
+    ...(SHOW_ORDERS_TAB
+      ? [
+          {
+            key: "pedidos",
+            label: "Mis Pedidos",
+            icon: ShoppingBagIcon,
+            count: pedidos.length,
+          },
+        ]
+      : []),
     {
       key: "cotizaciones",
       label: "Mis Cotizaciones",
