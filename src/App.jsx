@@ -96,6 +96,7 @@ const Contacto = lazy(() => import("./pages/Contacto"));
 const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const FAQ = lazy(() => import("./pages/FAQ/FAQ"));
+const ChristmasSnow = lazy(() => import("./components/ChristmasSnow"));
 
 function AppContent() {
   const location = useLocation();
@@ -111,8 +112,16 @@ function AppContent() {
     location.pathname.includes('/reset-password') ||
     location.pathname.includes('/verify-email');
 
+  const showChristmasSnow =
+    FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !location.pathname.startsWith("/admin");
+
   return (
     <>
+      {showChristmasSnow && (
+        <Suspense fallback={null}>
+          <ChristmasSnow />
+        </Suspense>
+      )}
       <AnimatePresence>
         {isLoggingOut && <GoodbyeScreen name={loggedOutUserName} />}
       </AnimatePresence>

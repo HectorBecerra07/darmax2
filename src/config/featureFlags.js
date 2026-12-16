@@ -10,4 +10,7 @@ export const FEATURE_FLAGS = {
   STORE_ENABLED: import.meta.env.VITE_ENABLE_STORE === "true",
   CART_ENABLED: import.meta.env.VITE_ENABLE_CART === "true",
   CUSTOMER_AUTH_ENABLED: import.meta.env.VITE_ENABLE_CUSTOMER_AUTH === "true",
+  // Efecto navideño global (nieve cayendo y acumulación sobre títulos principales).
+  // Para apagarlo tras la temporada: define VITE_ENABLE_CHRISTMAS_SNOW=false en .env o cámbialo a false aquí.
+  CHRISTMAS_SNOW_ENABLED: import.meta.env.VITE_ENABLE_CHRISTMAS_SNOW !== "false",
 };
