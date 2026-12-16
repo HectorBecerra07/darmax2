@@ -12,7 +12,7 @@ import { useUser } from "../context/UserContext";
 import { useSettings } from "../context/SettingsContext";
 import CarritoLateral from "./CarritoLateral";
 import ShatterLogo from "./ShatterLogo";
-import { FEATURE_FLAGS } from "../config/featureFlags";
+import { BRAND_LOGOS, FEATURE_FLAGS } from "../config/featureFlags";
 
 /* --- Temas Dinámicos por Ruta --- */
 const PATH_THEMES = {
@@ -292,11 +292,11 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
   }
 
   const normalLogoSrc = isDarkTheme 
-    ? "/img/logos/logoblanco.png" 
-    : "/img/logos/logonegro.png";
+    ? BRAND_LOGOS.white 
+    : BRAND_LOGOS.black;
 
   const isCleanActive = isHome && !isScrolled && globalMode === "clean";
-  const currentLogoSrc = isCleanActive ? "/img/LogoClean.png" : normalLogoSrc;
+  const currentLogoSrc = isCleanActive ? BRAND_LOGOS.clean : normalLogoSrc;
 
   return (
     <>
@@ -423,7 +423,7 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
       <div className={`fixed top-0 right-0 h-full w-full max-w-xs bg-slate-950/95 backdrop-blur-2xl z-[60] transform transition-transform duration-700 ease-in-out shadow-2xl border-l border-white/5 font-montserrat not-italic ${navOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex justify-between items-center px-8 h-20 border-b border-white/5">
           <img 
-            src="/img/logos/logoblanco.png" 
+            src={BRAND_LOGOS.white} 
             alt="Logo Darmax" 
             width="120"
             height="36"

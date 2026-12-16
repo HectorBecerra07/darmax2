@@ -18,6 +18,7 @@ import {
 import { useUser } from "../../context/UserContext";
 import WelcomeScreen from "../../components/WelcomeScreen";
 import SEO from "../../components/SEO";
+import { BRAND_LOGOS } from "../../config/featureFlags";
 
 const REMEMBERED_EMAIL_KEY = "darmax_remembered_email";
 const ease = [0.22, 1, 0.36, 1];
@@ -532,7 +533,7 @@ export default function AuthSplitPage({ initialMode = "login" }) {
               <div className="relative z-10 h-full p-8 xl:p-11 flex flex-col justify-between text-white">
                 <div className="flex items-center">
                   <img
-                    src="/img/logos/logoblanco.png"
+                    src={BRAND_LOGOS.white}
                     alt="Darmax"
                     className="h-9 w-auto object-contain"
                   />

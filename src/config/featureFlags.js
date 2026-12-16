@@ -9,7 +9,19 @@ export const FEATURE_FLAGS = {
   STORE_ENABLED: import.meta.env.VITE_ENABLE_STORE === "true",
   CART_ENABLED: import.meta.env.VITE_ENABLE_CART === "true",
   CUSTOMER_AUTH_ENABLED: import.meta.env.VITE_ENABLE_CUSTOMER_AUTH !== "false",
-  // Efecto navideño global (nieve cayendo y acumulación sobre títulos principales).
+  // Efecto navideño global (nieve cayendo, acumulación sobre títulos y logos de temporada).
   // Para apagarlo tras la temporada: define VITE_ENABLE_CHRISTMAS_SNOW=false en .env o cámbialo a false aquí.
   CHRISTMAS_SNOW_ENABLED: import.meta.env.VITE_ENABLE_CHRISTMAS_SNOW !== "false",
 };
+
+export const BRAND_LOGOS = FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED
+  ? {
+      white: "/img/logos/darmax_navidad_blanco.webp",
+      black: "/img/logos/darmax_navidad_negro.webp",
+      clean: "/img/logos/LogoClean_navidad.webp",
+    }
+  : {
+      white: "/img/logos/logoblanco.webp",
+      black: "/img/logos/logonegro.webp",
+      clean: "/img/logos/LogoClean.webp",
+    };

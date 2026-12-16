@@ -14,6 +14,7 @@ import {
   ArrowsRightLeftIcon
 } from "@heroicons/react/24/outline";
 import { Link, useNavigate } from "react-router-dom";
+import { BRAND_LOGOS } from "../config/featureFlags";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -57,7 +58,7 @@ const Footer = () => {
               <div className="space-y-1 w-fit">
                 <Link to="/" className="inline-block">
                   <img 
-                    src="/img/logos/logoblanco.png" 
+                    src={BRAND_LOGOS.white} 
                     alt="Darmax Logo" 
                     width="180" 
                     height="54" 
@@ -183,7 +184,7 @@ const Footer = () => {
             <div className="space-y-1.5 w-fit">
               <Link to="/" className="inline-block">
                 <img 
-                  src="/img/logos/logoblanco.png" 
+                  src={BRAND_LOGOS.white} 
                   alt="Darmax Logo" 
                   width="260" 
                   height="86" 
