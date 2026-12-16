@@ -399,7 +399,7 @@ export default function VendingInfo() {
       {/* =========================================================
           1. HERO — MODELO ATLANTIS
          ========================================================= */}
-      <section className="relative bg-white pt-16 sm:pt-20 pb-16 sm:pb-24">
+      <section className="relative bg-white pt-24 sm:pt-24 lg:pt-20 pb-16 sm:pb-24">
         {/* Hero Banner ancho completo: 1) entra fachada, 2) se asoma esfera azul, 3) la luz revela MODELO Atlantis */}
         <div className="relative w-full overflow-hidden bg-white mb-12 sm:mb-16">
           {/* Fase 2: Única esfera azul degradada asomándose detrás del árbol izquierdo */}

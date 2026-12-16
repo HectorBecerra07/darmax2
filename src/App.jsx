@@ -112,8 +112,48 @@ function AppContent() {
     location.pathname.includes('/reset-password') ||
     location.pathname.includes('/verify-email');
 
+  const isAdminRoute = location.pathname.startsWith("/admin");
+
   const showChristmasSnow =
-    FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !location.pathname.startsWith("/admin");
+    FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !isAdminRoute;
+
+  // Prevenir selección y copia de texto en todo el sitio público (conservando inputs y /admin)
+  useEffect(() => {
+    if (isAdminRoute) {
+      document.body.classList.remove("no-text-select");
+      return;
+    }
+
+    document.body.classList.add("no-text-select");
+
+    const isEditableTarget = (target) => {
+      if (!(target instanceof Element)) return false;
+      const tag = target.tagName;
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable ||
+        Boolean(target.closest("input, textarea, select, [contenteditable='true'], .allow-select"))
+      );
+    };
+
+    const blockCopy = (e) => {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    };
+
+    document.addEventListener("copy", blockCopy);
+    document.addEventListener("cut", blockCopy);
+    document.addEventListener("selectstart", blockCopy);
+
+    return () => {
+      document.body.classList.remove("no-text-select");
+      document.removeEventListener("copy", blockCopy);
+      document.removeEventListener("cut", blockCopy);
+      document.removeEventListener("selectstart", blockCopy);
+    };
+  }, [isAdminRoute]);
 
   return (
     <>
