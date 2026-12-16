@@ -33,45 +33,54 @@ export default function WhatsAppButton() {
     if (isWizardPage) {
       setIsVisible(false);
       setIsOpen(false);
+      setIsNearFooter(false);
       return;
     }
 
     let ticking = false;
+    const evaluateScroll = () => {
+      const shouldBeVisible = isHome ? window.scrollY > 300 : true;
+      setIsVisible((prev) => (prev !== shouldBeVisible ? shouldBeVisible : prev));
+
+      const footers = document.querySelectorAll('footer');
+      const footer = footers.length > 0 ? footers[footers.length - 1] : null;
+      if (footer) {
+        const rect = footer.getBoundingClientRect();
+        const isAtBottom = rect.top <= window.innerHeight - 50 && rect.bottom > 0;
+        setIsNearFooter((prev) => (prev !== isAtBottom ? isAtBottom : prev));
+        if (isAtBottom) {
+          setIsOpen(false);
+        }
+      } else {
+        setIsNearFooter(false);
+      }
+    };
+
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const shouldBeVisible = isHome ? window.scrollY > 300 : true;
-          setIsVisible((prev) => (prev !== shouldBeVisible ? shouldBeVisible : prev));
+          evaluateScroll();
           ticking = false;
         });
         ticking = true;
       }
     };
 
-    handleScroll();
+    evaluateScroll();
+    // Re-evaluar tras montaje diferido de rutas lazy / AnimatePresence
+    const t1 = window.setTimeout(evaluateScroll, 250);
+    const t2 = window.setTimeout(evaluateScroll, 800);
+
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll, { passive: true });
 
-    // Observar la entrada del footer mediante IntersectionObserver para evitar forced reflows
-    const footer = document.querySelector('footer');
-    let observer;
-    if (footer && typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver((entries) => {
-        const isAtBottom = entries[0]?.isIntersecting;
-        setIsNearFooter(Boolean(isAtBottom));
-        if (isAtBottom) {
-          setIsOpen(false);
-        }
-      }, { rootMargin: '0px 0px -30px 0px' });
-      observer.observe(footer);
-    }
-
     return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
-      if (observer) observer.disconnect();
     };
-  }, [isHome, isWizardPage]);
+  }, [location.pathname, isHome, isWizardPage]);
 
   if (isWizardPage) {
     return null;
@@ -79,7 +88,7 @@ export default function WhatsAppButton() {
 
   return (
     <div 
-      className={`fixed bottom-8 right-6 z-[60] transition-all duration-700 ease-in-out ${
+      className={`fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-5 sm:bottom-8 sm:right-6 z-[60] transition-all duration-500 ease-in-out ${
         isVisible 
           ? 'opacity-100 scale-100 translate-y-0' 
           : 'opacity-0 scale-50 translate-y-10 pointer-events-none'
@@ -131,7 +140,7 @@ export default function WhatsAppButton() {
         title={isNearFooter ? "Volver al inicio" : "Contactar por WhatsApp"}
         className={`group relative transition-all duration-500 ease-out active:scale-90 cursor-pointer flex items-center justify-center ${
           isNearFooter
-            ? "w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-md border border-white/25 text-white/90 hover:text-white shadow-xl"
+            ? "w-12 h-12 rounded-full bg-[#0B2942]/90 hover:bg-[#139BB5] active:bg-[#0B6A95] backdrop-blur-md border border-white/35 text-white shadow-[0_10px_28px_rgba(4,24,48,0.45)]"
             : "w-16 h-16 sm:w-18 sm:h-18"
         }`}
       >
