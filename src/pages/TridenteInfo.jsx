@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
+import { useConfiguradorModelImages } from "../hooks/useConfiguradorModelImages";
 import {
   ArrowRight,
   Award,
@@ -54,18 +55,9 @@ const MODELOS = [
     price: "$154,900",
     tagline: "Vending Touch + Ósmosis + Mostrador Ósmosis Inversa + Clean 5",
     images: [
-      {
-        label: "Vending Touch",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_max_q41zpd.png",
-      },
-      {
-        label: "Mostrador OI",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
-      },
-      {
-        label: "Clean 5",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-      },
+      { label: "Vending Touch", key: "atlantisTouchMax" },
+      { label: "Mostrador OI", key: "mostradorOsmosis" },
+      { label: "Clean 5", key: "clean5" },
     ],
     features: [
       {
@@ -99,18 +91,9 @@ const MODELOS = [
     price: "$127,900",
     tagline: "Vending Touch + Mostrador Tradicional Inox + Clean 5",
     images: [
-      {
-        label: "Vending Touch",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_oh7wui.png",
-      },
-      {
-        label: "Mostrador Inox",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
-      },
-      {
-        label: "Clean 5",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-      },
+      { label: "Vending Touch", key: "atlantisTouch" },
+      { label: "Mostrador Inox", key: "mostradorTradicional" },
+      { label: "Clean 5", key: "clean5" },
     ],
     features: [
       {
@@ -144,18 +127,9 @@ const MODELOS = [
     price: "$144,950",
     tagline: "Vending Tradicional + Ósmosis + Mostrador Ósmosis Inversa + Clean 5",
     images: [
-      {
-        label: "Vending Max",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_max_e2obmt.png",
-      },
-      {
-        label: "Mostrador OI",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
-      },
-      {
-        label: "Clean 5",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-      },
+      { label: "Vending Max", key: "atlantisTradicionalMax" },
+      { label: "Mostrador OI", key: "mostradorOsmosis" },
+      { label: "Clean 5", key: "clean5" },
     ],
     features: [
       {
@@ -189,18 +163,9 @@ const MODELOS = [
     price: "$117,900",
     tagline: "Vending Tradicional + Mostrador Tradicional Inox + Clean 5",
     images: [
-      {
-        label: "Vending",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_hbnrfy.png",
-      },
-      {
-        label: "Mostrador Inox",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
-      },
-      {
-        label: "Clean 5",
-        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-      },
+      { label: "Vending", key: "atlantisTradicional" },
+      { label: "Mostrador Inox", key: "mostradorTradicional" },
+      { label: "Clean 5", key: "clean5" },
     ],
     features: [
       {
@@ -428,9 +393,11 @@ const CARD_THEMES = {
   },
 };
 
-function TridenteCard({ modelo }) {
+function TridenteCard({ modelo, modelImages }) {
   const [activeImg, setActiveImg] = useState(0);
   const t = CARD_THEMES[modelo.theme];
+  const currentImg = modelo.images[activeImg];
+  const imgSrc = modelImages[currentImg.key];
 
   return (
     <motion.div
@@ -458,9 +425,9 @@ function TridenteCard({ modelo }) {
           <div className="h-52 sm:h-56 flex items-center justify-center relative">
             <AnimatePresence mode="wait">
               <motion.img
-                key={activeImg}
-                src={modelo.images[activeImg].src}
-                alt={`${modelo.title} - ${modelo.images[activeImg].label}`}
+                key={`${activeImg}-${imgSrc}`}
+                src={imgSrc}
+                alt={`${modelo.title} - ${currentImg.label}`}
                 loading="lazy"
                 initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -536,6 +503,7 @@ function TridenteCard({ modelo }) {
 
 export default function TridenteInfo() {
   const { pathname } = useLocation();
+  const modelImages = useConfiguradorModelImages();
   const [openFaq, setOpenFaq] = useState(0);
   const [formData, setFormData] = useState({
     nombre: "",
@@ -577,7 +545,7 @@ export default function TridenteInfo() {
   const titleLetters = "Tridente".split("");
 
   return (
-    <div className="min-h-screen bg-[#f8fbfe] text-slate-900 overflow-x-clip">
+    <div className="min-h-screen bg-white text-[#041830] font-sans not-italic overflow-x-clip selection:bg-[#1E4D92]/20 selection:text-[#041830]">
       <SEO
         title="Paquete Tridente 3 en 1 | Purificadora, Mostrador y Vending Clean 5 | Darmax"
         description="Conoce las 4 configuraciones del paquete Tridente de Darmax desde $117,900 MXN: Vending de Agua 24/7, Mostrador Inox 304 y Vending Clean de 5 productos de limpieza."
@@ -589,56 +557,79 @@ export default function TridenteInfo() {
       {/* ================================================================
           1. HERO FULL-BLEED TRANSPARENT FACADE + ANIMATED SAPPHIRE SPHERE
          ================================================================ */}
-      <section className="relative w-full pt-24 sm:pt-24 lg:pt-20 bg-gradient-to-b from-[#eaf4fc] via-[#f4f9fd] to-[#f8fbfe] overflow-hidden">
-        <div className="relative w-full">
-          {/* Animated Sapphire-Cyan Gradient Sphere behind left tree */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.72, y: 42 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1.05, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      <section className="relative bg-white pt-24 sm:pt-24 lg:pt-20">
+        <div className="relative w-full overflow-hidden bg-white">
+          {/* Fase 2: Esfera azul zafiro degradada asomándose detrás del árbol izquierdo */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-[6%] top-[2%] sm:top-[3%] w-[52vw] max-w-[760px] aspect-square rounded-full z-0"
-            style={{
-              background:
-                "radial-gradient(circle at 38% 36%, #67D5FA 0%, #2B8AC6 48%, #1B4B91 100%)",
-            }}
-          />
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.74, x: -38, y: 44 }}
+              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+              transition={{ duration: 1.05, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute -left-[6%] top-[2%] sm:top-[3%] w-[52vw] max-w-[760px] aspect-square rounded-full"
+              style={{
+                background:
+                  "linear-gradient(18deg, rgba(27, 75, 145, 0.76) 0%, rgba(43, 138, 198, 0.50) 48%, rgba(164, 224, 250, 0.22) 100%)",
+              }}
+            />
+          </div>
 
-          {/* Subtle Light Beam Flash that reveals title */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: [0, 0.45, 0], scale: [0.6, 1.15, 1.3] }}
-            transition={{ duration: 1.1, delay: 0.65, ease: "easeOut" }}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[6%] w-[46vw] max-w-[540px] h-[22vw] max-h-[240px] rounded-full blur-3xl z-[5]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(103,213,250,0.45) 0%, rgba(27,75,145,0) 70%)",
-            }}
-          />
+          {/* Fase 3: Título integrado en el claro superior, idéntico al Modelo Atlantis */}
+          <div className="pointer-events-none absolute inset-x-0 top-[2%] sm:top-[3.5%] lg:top-[4.5%] z-20 flex flex-col items-center justify-center text-center px-4">
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0, x: -90, scale: 0.85 }}
+              animate={{ opacity: [0, 0.65, 0], x: [-90, 20, 110], scale: [0.85, 1.15, 1.25] }}
+              transition={{ duration: 1.2, delay: 0.82, ease: "easeOut" }}
+              className="absolute w-[44vw] max-w-[540px] h-24 sm:h-36 rounded-full bg-[radial-gradient(circle,rgba(43,138,198,0.45)_0%,rgba(255,255,255,0)_72%)] blur-2xl"
+            />
 
-          {/* Headline inside open sky between the two trees */}
-          <div className="pointer-events-none absolute inset-x-0 top-[4%] sm:top-[6%] md:top-[8%] z-20 flex flex-col items-center text-center px-4">
-            <motion.span
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.6 }}
-              className="text-[9px] sm:text-xs md:text-sm font-black uppercase tracking-[0.28em] text-[#1E4D92]/85 mb-0.5 sm:mb-1"
+            <motion.p
+              initial={{ opacity: 0, x: -18, filter: "blur(6px)" }}
+              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.65, delay: 0.85, ease: [0.22, 1, 0.36, 1] }}
+              className="relative text-[clamp(0.58rem,1.45vw,1.15rem)] font-bold tracking-[0.4em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
             >
-              ESTACIÓN MULTISERVICIO 3 EN 1
-            </motion.span>
-            <h1 className="flex items-center justify-center flex-wrap text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-black tracking-tight leading-[1.12] pb-1">
-              {titleLetters.map((char, idx) => (
+              ESTACIÓN
+            </motion.p>
+
+            <h1
+              aria-label="Tridente"
+              className="relative inline-flex items-baseline text-[clamp(2rem,8.8vw,7.75rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)]"
+            >
+              {titleLetters.map((char, idx, arr) => (
                 <motion.span
                   key={`${char}-${idx}`}
-                  initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  aria-hidden="true"
+                  initial={{
+                    opacity: 0,
+                    x: -14,
+                    y: 6,
+                    filter: "blur(10px) brightness(1.65)",
+                  }}
+                  animate={{
+                    opacity: 1,
+                    x: 0,
+                    y: 0,
+                    filter: "blur(0px) brightness(1)",
+                  }}
                   transition={{
-                    duration: 0.55,
-                    delay: 0.72 + idx * 0.055,
+                    duration: 0.62,
+                    delay: 0.94 + idx * 0.065,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="inline-block text-transparent bg-clip-text bg-gradient-to-b from-[#0F2F64] via-[#1E4D92] to-[#2B8AC6] drop-shadow-[0_2px_10px_rgba(255,255,255,0.75)]"
+                  className="inline-block pb-1"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, #123670 0%, #1E4D92 52%, #2B8AC6 100%)",
+                    backgroundSize: `${arr.length * 100}% 100%`,
+                    backgroundPosition: `${(idx / (arr.length - 1)) * 100}% 0%`,
+                    WebkitBackgroundClip: "text",
+                    backgroundClip: "text",
+                    color: "transparent",
+                  }}
                 >
                   {char}
                 </motion.span>
@@ -646,17 +637,27 @@ export default function TridenteInfo() {
             </h1>
           </div>
 
-          {/* Full-bleed Uncropped Storefront Facade (Transparent RGBA WebP) */}
-          <motion.img
-            src="/img/fachadas/fachada-tridente.webp"
-            alt="Fachada de estación multiservicio Darmax Tridente 3 en 1: purificadora vending, mostrador y vending Clean"
-            width={1152}
-            height={864}
-            fetchPriority="high"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: "easeOut" }}
-            className="relative z-10 w-full h-auto block select-none"
+          {/* Fase 1: Imagen completa de la fachada con cielo transparente */}
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 1.015 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 w-full"
+          >
+            <img
+              src="/img/fachadas/fachada-tridente.webp"
+              alt="Fachada de estación multiservicio Darmax Tridente 3 en 1: purificadora vending, mostrador y vending Clean"
+              width={1152}
+              height={1028}
+              fetchPriority="high"
+              decoding="async"
+              className="w-full h-auto block select-none"
+            />
+          </motion.div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-20 z-20 bg-gradient-to-t from-white via-white/55 to-transparent"
           />
         </div>
       </section>
@@ -756,7 +757,7 @@ export default function TridenteInfo() {
           {/* 2x2 Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             {MODELOS.map((modelo) => (
-              <TridenteCard key={modelo.id} modelo={modelo} />
+              <TridenteCard key={modelo.id} modelo={modelo} modelImages={modelImages} />
             ))}
           </div>
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
+import { useConfiguradorModelImages } from "../hooks/useConfiguradorModelImages";
 import {
   ArrowRight,
   Award,
@@ -52,8 +53,7 @@ const MODELOS = [
     badge: "Máximo portafolio",
     theme: "green",
     price: "$44,950",
-    image:
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png",
+    imageKey: "clean8",
     features: [
       {
         icon: Layers,
@@ -84,8 +84,7 @@ const MODELOS = [
     badge: "Inicio inteligente",
     theme: "amber",
     price: "$34,950",
-    image:
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
+    imageKey: "clean5",
     features: [
       {
         icon: Layers,
@@ -347,6 +346,7 @@ const PAQUETES_OPCIONES = [
 
 export default function VendingLimpiezaInfo() {
   const { pathname } = useLocation();
+  const modelImages = useConfiguradorModelImages();
   const [openFaq, setOpenFaq] = useState(0);
   const [nombre, setNombre] = useState("");
   const [paquete, setPaquete] = useState(PAQUETES_OPCIONES[0]);
@@ -411,11 +411,11 @@ export default function VendingLimpiezaInfo() {
           </div>
 
           {/* Fase 3: Título integrado en el claro superior entre los árboles */}
-          <div className="pointer-events-none absolute inset-x-0 top-[2.5%] sm:top-[4%] lg:top-[5%] z-20 flex flex-col items-center justify-center text-center px-4">
+          <div className="pointer-events-none absolute inset-x-0 top-[2%] sm:top-[3.5%] lg:top-[4.5%] z-20 flex flex-col items-center justify-center text-center px-4">
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0, x: -90, scale: 0.85 }}
-              animate={{ opacity: [0, 0.6, 0], x: [-90, 20, 110], scale: [0.85, 1.15, 1.25] }}
+              animate={{ opacity: [0, 0.65, 0], x: [-90, 20, 110], scale: [0.85, 1.15, 1.25] }}
               transition={{ duration: 1.2, delay: 0.82, ease: "easeOut" }}
               className="absolute w-[44vw] max-w-[540px] h-24 sm:h-36 rounded-full bg-[radial-gradient(circle,rgba(124,217,23,0.42)_0%,rgba(255,255,255,0)_72%)] blur-2xl"
             />
@@ -424,44 +424,40 @@ export default function VendingLimpiezaInfo() {
               initial={{ opacity: 0, x: -18, filter: "blur(6px)" }}
               animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.65, delay: 0.85, ease: [0.22, 1, 0.36, 1] }}
-              className="relative text-[clamp(0.54rem,1.3vw,1.05rem)] font-bold tracking-[0.38em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
+              className="relative text-[clamp(0.58rem,1.45vw,1.15rem)] font-bold tracking-[0.4em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
             >
-              MODELO
+              MODELO DARMAX
             </motion.p>
 
             <h1
               aria-label="Darmax Clean"
-              className="relative inline-flex items-baseline text-[clamp(1.65rem,7.1vw,6.2rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.75)]"
+              className="relative inline-flex items-baseline text-[clamp(2rem,8.8vw,7.75rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)]"
             >
-              {Array.from("Darmax Clean").map((char, idx, arr) =>
-                char === " " ? (
-                  <span key={`space-${idx}`} className="w-[0.26em]" aria-hidden="true" />
-                ) : (
-                  <motion.span
-                    key={`${char}-${idx}`}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, x: -14, y: 6, filter: "blur(10px) brightness(1.5)" }}
-                    animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px) brightness(1)" }}
-                    transition={{
-                      duration: 0.6,
-                      delay: 0.94 + idx * 0.05,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="inline-block pb-1"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(90deg, #16792C 0%, #3BB60D 52%, #7CD917 100%)",
-                      backgroundSize: `${arr.length * 100}% 100%`,
-                      backgroundPosition: `${(idx / (arr.length - 1)) * 100}% 0%`,
-                      WebkitBackgroundClip: "text",
-                      backgroundClip: "text",
-                      color: "transparent",
-                    }}
-                  >
-                    {char}
-                  </motion.span>
-                )
-              )}
+              {Array.from("Clean").map((char, idx, arr) => (
+                <motion.span
+                  key={`${char}-${idx}`}
+                  aria-hidden="true"
+                  initial={{ opacity: 0, x: -14, y: 6, filter: "blur(10px) brightness(1.65)" }}
+                  animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px) brightness(1)" }}
+                  transition={{
+                    duration: 0.62,
+                    delay: 0.94 + idx * 0.065,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="inline-block pb-1"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, #16792C 0%, #3BB60D 52%, #7CD917 100%)",
+                    backgroundSize: `${arr.length * 100}% 100%`,
+                    backgroundPosition: `${(idx / (arr.length - 1)) * 100}% 0%`,
+                    WebkitBackgroundClip: "text",
+                    backgroundClip: "text",
+                    color: "transparent",
+                  }}
+                >
+                  {char}
+                </motion.span>
+              ))}
             </h1>
           </div>
 
@@ -476,7 +472,7 @@ export default function VendingLimpiezaInfo() {
               src="/img/fachadas/fachada-limpieza.webp"
               alt="Fachada Darmax Clean Vending de Productos de Limpieza 24/7"
               width={1152}
-              height={864}
+              height={1020}
               fetchPriority="high"
               decoding="async"
               className="w-full h-auto block select-none"
@@ -661,7 +657,7 @@ export default function VendingLimpiezaInfo() {
                   <div className="p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-7 items-center flex-1">
                     <div className="sm:col-span-5 flex items-center justify-center bg-[#F7FCF5] rounded-2xl p-4 border border-slate-100">
                       <img
-                        src={modelo.image}
+                        src={modelImages[modelo.imageKey]}
                         alt={`${modelo.eyebrow} ${modelo.title}`}
                         loading="lazy"
                         decoding="async"

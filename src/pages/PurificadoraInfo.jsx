@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
+import { useConfiguradorModelImages } from "../hooks/useConfiguradorModelImages";
 import {
   ArrowRight,
   Award,
@@ -51,8 +52,7 @@ const MODELOS = [
     badge: "Pureza embotelladora",
     theme: "teal",
     price: "$80,950",
-    image:
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
+    imageKey: "mostradorOsmosis",
     features: [
       {
         icon: Gauge,
@@ -83,8 +83,7 @@ const MODELOS = [
     badge: "Estándar profesional",
     theme: "amber",
     price: "$52,950",
-    image:
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
+    imageKey: "mostradorTradicional",
     features: [
       {
         icon: Gauge,
@@ -370,6 +369,7 @@ const PAQUETES_OPCIONES = [
 
 export default function PurificadoraInfo() {
   const { pathname } = useLocation();
+  const modelImages = useConfiguradorModelImages();
   const [openFaq, setOpenFaq] = useState(0);
   const [nombre, setNombre] = useState("");
   const [paquete, setPaquete] = useState(PAQUETES_OPCIONES[0]);
@@ -434,7 +434,7 @@ export default function PurificadoraInfo() {
           </div>
 
           {/* Fase 3: Título integrado en el claro superior entre los árboles */}
-          <div className="pointer-events-none absolute inset-x-0 top-[3%] sm:top-[5%] lg:top-[6%] z-20 flex flex-col items-center justify-center text-center px-4">
+          <div className="pointer-events-none absolute inset-x-0 top-[2%] sm:top-[3.5%] lg:top-[4.5%] z-20 flex flex-col items-center justify-center text-center px-4">
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0, x: -90, scale: 0.85 }}
@@ -447,14 +447,14 @@ export default function PurificadoraInfo() {
               initial={{ opacity: 0, x: -18, filter: "blur(6px)" }}
               animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.65, delay: 0.85, ease: [0.22, 1, 0.36, 1] }}
-              className="relative text-[clamp(0.56rem,1.35vw,1.1rem)] font-bold tracking-[0.38em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
+              className="relative text-[clamp(0.58rem,1.45vw,1.15rem)] font-bold tracking-[0.4em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
             >
-              PLANTA DE
+              ESTACIÓN
             </motion.p>
 
             <h1
               aria-label="Mostrador"
-              className="relative inline-flex items-baseline text-[clamp(1.9rem,8.2vw,7.2rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)]"
+              className="relative inline-flex items-baseline text-[clamp(2rem,8.8vw,7.75rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)]"
             >
               {Array.from("Mostrador").map((char, idx, arr) => (
                 <motion.span
@@ -495,7 +495,7 @@ export default function PurificadoraInfo() {
               src="/img/fachadas/fachada-mostrador.webp"
               alt="Fachada Purificadora de Agua Darmax de Mostrador"
               width={1152}
-              height={864}
+              height={948}
               fetchPriority="high"
               decoding="async"
               className="w-full h-auto block select-none"
@@ -680,7 +680,7 @@ export default function PurificadoraInfo() {
                   <div className="p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-7 items-center flex-1">
                     <div className="sm:col-span-5 flex items-center justify-center bg-[#F8FBFD] rounded-2xl p-4 border border-slate-100">
                       <img
-                        src={modelo.image}
+                        src={modelImages[modelo.imageKey]}
                         alt={`Mostrador ${modelo.title}`}
                         loading="lazy"
                         decoding="async"

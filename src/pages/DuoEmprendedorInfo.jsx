@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
+import { useConfiguradorModelImages } from "../hooks/useConfiguradorModelImages";
 import {
   ArrowRight,
   Award,
@@ -52,10 +53,7 @@ const MODELOS = [
     badge: "Tecnología de punta",
     theme: "teal",
     price: "$127,900",
-    images: [
-      "/img/atlantis/atlantis-touch.webp",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-    ],
+    imageKeys: ["atlantisTouchMax", "clean5"],
     features: [
       {
         icon: Monitor,
@@ -86,10 +84,7 @@ const MODELOS = [
     badge: "Combo de inicio",
     theme: "amber",
     price: "$89,900",
-    images: [
-      "/img/atlantis/atlantis-tradicional.webp",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400525/5_productos_dwwzgl.png",
-    ],
+    imageKeys: ["atlantisTradicional", "clean5"],
     features: [
       {
         icon: Gauge,
@@ -346,6 +341,7 @@ const PAQUETES_OPCIONES = [
 
 export default function DuoEmprendedorInfo() {
   const { pathname } = useLocation();
+  const modelImages = useConfiguradorModelImages();
   const [openFaq, setOpenFaq] = useState(0);
   const [nombre, setNombre] = useState("");
   const [paquete, setPaquete] = useState(PAQUETES_OPCIONES[0]);
@@ -409,11 +405,11 @@ export default function DuoEmprendedorInfo() {
           </div>
 
           {/* Título integrado en el claro superior entre los árboles */}
-          <div className="pointer-events-none absolute inset-x-0 top-[2.5%] sm:top-[4%] lg:top-[5%] z-20 flex flex-col items-center justify-center text-center px-4">
+          <div className="pointer-events-none absolute inset-x-0 top-[2%] sm:top-[3.5%] lg:top-[4.5%] z-20 flex flex-col items-center justify-center text-center px-4">
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0, x: -90, scale: 0.85 }}
-              animate={{ opacity: [0, 0.6, 0], x: [-90, 20, 110], scale: [0.85, 1.15, 1.25] }}
+              animate={{ opacity: [0, 0.65, 0], x: [-90, 20, 110], scale: [0.85, 1.15, 1.25] }}
               transition={{ duration: 1.2, delay: 0.82, ease: "easeOut" }}
               className="absolute w-[44vw] max-w-[540px] h-24 sm:h-36 rounded-full bg-[radial-gradient(circle,rgba(28,186,166,0.42)_0%,rgba(255,255,255,0)_72%)] blur-2xl"
             />
@@ -422,44 +418,40 @@ export default function DuoEmprendedorInfo() {
               initial={{ opacity: 0, x: -18, filter: "blur(6px)" }}
               animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.65, delay: 0.85, ease: [0.22, 1, 0.36, 1] }}
-              className="relative text-[clamp(0.52rem,1.25vw,1rem)] font-bold tracking-[0.38em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
+              className="relative text-[clamp(0.58rem,1.45vw,1.15rem)] font-bold tracking-[0.4em] text-[#041830]/80 uppercase mb-0.5 sm:mb-1"
             >
-              PAQUETE
+              PAQUETE DÚO
             </motion.p>
 
             <h1
               aria-label="Dúo Emprendedor"
-              className="relative inline-flex items-baseline text-[clamp(1.45rem,6.1vw,5.4rem)] font-extrabold tracking-tight leading-[1.06] pb-1.5 drop-shadow-[0_2px_12px_rgba(255,255,255,0.75)]"
+              className="relative inline-flex items-baseline text-[clamp(1.85rem,7.8vw,6.8rem)] font-extrabold tracking-tight leading-[1.18] pb-3 drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)]"
             >
-              {Array.from("Dúo Emprendedor").map((char, idx, arr) =>
-                char === " " ? (
-                  <span key={`space-${idx}`} className="w-[0.24em]" aria-hidden="true" />
-                ) : (
-                  <motion.span
-                    key={`${char}-${idx}`}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, x: -12, y: 6, filter: "blur(10px) brightness(1.5)" }}
-                    animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px) brightness(1)" }}
-                    transition={{
-                      duration: 0.58,
-                      delay: 0.92 + idx * 0.04,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="inline-block pb-1"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(90deg, #0A6C6E 0%, #149E95 52%, #28C4A0 100%)",
-                      backgroundSize: `${arr.length * 100}% 100%`,
-                      backgroundPosition: `${(idx / (arr.length - 1)) * 100}% 0%`,
-                      WebkitBackgroundClip: "text",
-                      backgroundClip: "text",
-                      color: "transparent",
-                    }}
-                  >
-                    {char}
-                  </motion.span>
-                )
-              )}
+              {Array.from("Emprendedor").map((char, idx, arr) => (
+                <motion.span
+                  key={`${char}-${idx}`}
+                  aria-hidden="true"
+                  initial={{ opacity: 0, x: -14, y: 6, filter: "blur(10px) brightness(1.65)" }}
+                  animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px) brightness(1)" }}
+                  transition={{
+                    duration: 0.62,
+                    delay: 0.94 + idx * 0.05,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="inline-block pb-[0.18em]"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, #0A6C6E 0%, #149E95 52%, #28C4A0 100%)",
+                    backgroundSize: `${arr.length * 100}% 100%`,
+                    backgroundPosition: `${(idx / (arr.length - 1)) * 100}% 0%`,
+                    WebkitBackgroundClip: "text",
+                    backgroundClip: "text",
+                    color: "transparent",
+                  }}
+                >
+                  {char}
+                </motion.span>
+              ))}
             </h1>
           </div>
 
@@ -657,10 +649,10 @@ export default function DuoEmprendedorInfo() {
 
                   <div className="p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-7 items-center flex-1">
                     <div className="sm:col-span-5 grid grid-cols-2 gap-3 items-center justify-items-center bg-[#F6FCF9] rounded-2xl p-4 border border-slate-100">
-                      {modelo.images.map((imgSrc, i) => (
+                      {modelo.imageKeys.map((key, i) => (
                         <img
-                          key={imgSrc}
-                          src={imgSrc}
+                          key={`${modelo.id}-${key}`}
+                          src={modelImages[key]}
                           alt={`${modelo.title} equipo ${i + 1}`}
                           loading="lazy"
                           decoding="async"

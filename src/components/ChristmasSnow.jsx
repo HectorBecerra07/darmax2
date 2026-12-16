@@ -104,27 +104,46 @@ function applyTextTransform(text, transform) {
   return text;
 }
 
+function hasPendingTransform(transform) {
+  if (!transform || transform === "none") return false;
+  const match = transform.match(/matrix\(([^)]+)\)/);
+  if (!match) return true;
+  const parts = match[1].split(",").map(Number);
+  const tx = Math.abs(parts[4] || 0);
+  const ty = Math.abs(parts[5] || 0);
+  return tx > 2 || ty > 2;
+}
+
+function hasPendingBlur(filter) {
+  if (!filter || filter === "none") return false;
+  const match = filter.match(/blur\(([\d.]+)px\)/);
+  return Boolean(match && parseFloat(match[1]) > 0.5);
+}
+
 function isElementSettled(el) {
   let cur = el;
   let depth = 0;
   while (cur && cur !== document.body && depth < 6) {
     const st = window.getComputedStyle(cur);
     if (st.display === "none" || st.visibility === "hidden") return false;
-    if (parseFloat(st.opacity) < 0.92) return false;
-    if (st.transform && st.transform !== "none") {
-      const match = st.transform.match(/matrix\(([^)]+)\)/);
-      if (match) {
-        const parts = match[1].split(",").map(Number);
-        const tx = Math.abs(parts[4] || 0);
-        const ty = Math.abs(parts[5] || 0);
-        if (tx > 2 || ty > 2) return false;
-      } else {
-        return false;
-      }
-    }
+    if (parseFloat(st.opacity) < 0.94) return false;
+    if (hasPendingTransform(st.transform) || hasPendingBlur(st.filter)) return false;
     cur = cur.parentElement;
     depth += 1;
   }
+
+  // Verificar también hijos animados letra por letra (ej. motion.span en héroes)
+  const animatedChildren = el.querySelectorAll("span, em, strong, b");
+  const limit = Math.min(animatedChildren.length, 48);
+  for (let i = 0; i < limit; i++) {
+    const child = animatedChildren[i];
+    if (!(child.textContent || "").trim()) continue;
+    const cst = window.getComputedStyle(child);
+    if (cst.display === "none" || cst.visibility === "hidden") continue;
+    if (parseFloat(cst.opacity) < 0.94) return false;
+    if (hasPendingTransform(cst.transform) || hasPendingBlur(cst.filter)) return false;
+  }
+
   return true;
 }
 
@@ -187,7 +206,7 @@ function buildHeadingLetterContour(el, scrollX, scrollY) {
   const boxWidth = Math.ceil(elRect.width + pad * 2);
   const boxHeight = Math.ceil(elRect.height + pad * 2);
 
-  if (boxWidth < 30 || boxHeight < 20 || boxWidth > 2200 || boxHeight > 650) {
+  if (boxWidth < 30 || boxHeight < 20 || boxWidth > 2800 || boxHeight > 900) {
     return null;
   }
 
@@ -235,7 +254,7 @@ function buildHeadingLetterContour(el, scrollX, scrollY) {
         const gPad = 4;
         const gw = Math.ceil(r.width + gPad * 2);
         const gh = Math.ceil(r.height + gPad * 2);
-        if (gw > 300 || gh > 300) continue;
+        if (gw > 450 || gh > 450) continue;
 
         const { ctx } = getGlyphScratch(gw, gh);
         ctx.font = fontStr;
@@ -533,15 +552,6 @@ export default function ChristmasSnow() {
     let isMobile = vw < 768;
     let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
-    const syncOverlayHeight = () => {
-      const docH = Math.max(
-        document.documentElement.scrollHeight,
-        document.body.scrollHeight,
-        window.innerHeight
-      );
-      overlay.style.height = `${docH}px`;
-    };
-
     const resizeCanvas = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
@@ -552,7 +562,6 @@ export default function ChristmasSnow() {
       canvas.style.width = `${vw}px`;
       canvas.style.height = `${vh}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      syncOverlayHeight();
     };
 
     resizeCanvas();
@@ -599,7 +608,6 @@ export default function ChristmasSnow() {
     };
 
     const enqueueVisibleHeadings = () => {
-      syncOverlayHeight();
       const scrollX = window.scrollX || window.pageXOffset || 0;
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const minFont = vw < 768 ? 22 : 28;
@@ -686,7 +694,6 @@ export default function ChristmasSnow() {
       savedByEl = new WeakMap();
       targets = [];
       pendingQueue = [];
-      syncOverlayHeight();
     };
 
     engineRef.current = {
@@ -764,6 +771,22 @@ export default function ChristmasSnow() {
     if (typeof ResizeObserver !== "undefined") {
       resizeObs = new ResizeObserver(scheduleSync);
       resizeObs.observe(document.body);
+    }
+
+    let mutationTimer = null;
+    let mutationObs = null;
+    const rootNode = document.getElementById("root") || document.body;
+    if (typeof MutationObserver !== "undefined" && rootNode) {
+      mutationObs = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          if (mutations[i].addedNodes.length > 0) {
+            window.clearTimeout(mutationTimer);
+            mutationTimer = window.setTimeout(enqueueVisibleHeadings, 280);
+            break;
+          }
+        }
+      });
+      mutationObs.observe(rootNode, { childList: true, subtree: true });
     }
 
     window.addEventListener("resize", handleResize, { passive: true });
@@ -964,6 +987,8 @@ export default function ChristmasSnow() {
       window.clearTimeout(resizeTimer);
       window.clearTimeout(scrollTimer);
       if (resizeObs) resizeObs.disconnect();
+      if (mutationObs) mutationObs.disconnect();
+      window.clearTimeout(mutationTimer);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -978,13 +1003,15 @@ export default function ChristmasSnow() {
 
     engine.resetRouteTargets();
     const t1 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 550);
-    const t2 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 1400);
-    const t3 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 2200);
+    const t2 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 1450);
+    const t3 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 2350);
+    const t4 = window.setTimeout(() => engine.enqueueVisibleHeadings(), 3300);
 
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
+      window.clearTimeout(t4);
     };
   }, [pathname]);
 
@@ -993,7 +1020,7 @@ export default function ChristmasSnow() {
       <div
         ref={overlayRef}
         aria-hidden="true"
-        className="pointer-events-none select-none absolute top-0 left-0 w-full z-40 overflow-hidden"
+        className="pointer-events-none select-none absolute inset-0 w-full z-40 overflow-hidden"
       />
       <canvas
         ref={canvasRef}
