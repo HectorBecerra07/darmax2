@@ -1,603 +1,1289 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
 import {
-  ChevronDownIcon,
-  CurrencyDollarIcon,
-  BuildingStorefrontIcon,
-  ClockIcon,
-  WrenchScrewdriverIcon,
-  ArrowTrendingUpIcon,
-  MapPinIcon,
-  TruckIcon,
-  AcademicCapIcon,
-  ShieldCheckIcon,
-  CheckIcon,
-  XMarkIcon,
-  InformationCircleIcon,
-  SparklesIcon,
-  CircleStackIcon,
-  CpuChipIcon,
-  WrenchIcon,
-  BeakerIcon,
-  ArchiveBoxIcon,
-  RectangleStackIcon,
-  UserGroupIcon,
-  CubeIcon,
-  CreditCardIcon,
-  ExclamationTriangleIcon,
-} from "@heroicons/react/24/outline";
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  Beaker,
+  Check,
+  ChevronDown,
+  Clock,
+  Coins,
+  CreditCard,
+  Droplets,
+  FileCheck2,
+  Filter,
+  Gauge,
+  GraduationCap,
+  Info,
+  Layers,
+  MapPin,
+  MessageCircle,
+  Monitor,
+  PlayCircle,
+  PlugZap,
+  Ruler,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  TrendingUp,
+  UserCheck,
+  Wrench,
+} from "lucide-react";
 
-/* --- Identity & Style (Megalodón: Petroleum Blue to Deep Navy) --- */
-const BRAND = {
-  petrol: "#2f7384",
-  darkTeal: "#245f73",
-  navy: "#17355b",
-  petrolDark: "#1e5670",
-  lightBlue: "#e0f2fe",
-};
+const WHATSAPP_NUMBER = "525519655369";
 
 const fadeUp = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.1 },
-  transition: { duration: 0.6, ease: "easeOut" }
+  viewport: { once: true, amount: 0.12 },
+  transition: { duration: 0.55, ease: "easeOut" },
 };
 
-/* --- Data: 4 Megalodón Configurations --- */
-const megalodonBundles = [
+/* --- Data: 4 Configuraciones Megalodón --- */
+const MODELOS = [
   {
-    id: "MegalodonTradicional",
-    name: "Megalodón Tradicional 8",
-    tagline: "Vending Tradicional Atlantis 300 Max + Mostrador + Clean 8",
-    price: "$127,900",
-    gradient: "from-[#2f7384] to-[#245f73]",
+    id: "MegalodonTouchMax",
+    eyebrow: "PAQUETE MEGALODÓN",
+    title: "Touch Max 8",
+    badge: "Máxima potencia Darmax",
+    theme: "ocean",
+    price: "$164,950",
+    tagline: "Vending Touch + Ósmosis + Mostrador Ósmosis Inversa + Clean 8",
     images: [
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_hbnrfy.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png"
+      {
+        label: "Vending Touch",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_max_q41zpd.png",
+      },
+      {
+        label: "Mostrador OI",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
+      },
+      {
+        label: "Clean 8",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png",
+      },
     ],
-    specs: [
-      "Atlantis 300 Tradicional",
-      "Mostrador Neptuno Inox 304",
-      "Vending Clean 8 Productos",
-      "Bomba Jet 1.5 HP Inox",
-      "Interfaz de Botones Físicos",
-      "Filtración NSF 10x34",
-      "Tinaco 2,500L + 8 Bidones Regalo",
-    ]
-  },
-  {
-    id: "MegalodonTradicionalMax",
-    name: "Megalodón Tradicional Max 8",
-    tagline: "Vending Tradicional Atlantis 300 Max + Mostrador + Clean 8",
-    price: "$154,950",
-    gradient: "from-[#245f73] to-[#1e5670]",
-    images: [
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_max_e2obmt.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png"
+    features: [
+      {
+        icon: Monitor,
+        title: 'Atlantis 300 Touch + Ósmosis Inversa',
+        subtitle: 'Pantalla de 8", audio guía y automatización total 24/7',
+      },
+      {
+        icon: Store,
+        title: "Mostrador Ósmosis Inversa Inox 304",
+        subtitle: "Flujo continuo para atención en mostrador y reparto",
+      },
+      {
+        icon: Layers,
+        title: "Vending Clean 8 Productos",
+        subtitle: "8 bombas independientes de 1/2 HP para catálogo completo",
+      },
+      {
+        icon: TrendingUp,
+        title: "Estación para zonas de tráfico masivo",
+        subtitle: "Pureza premium y el mayor potencial de facturación",
+      },
     ],
-    specs: [
-      "Atlantis 300 Max + Ósmosis",
-      "Mostrador Neptuno Inox 304",
-      "Vending Clean 8 Productos",
-      "Eliminación de Sarro y Sales",
-      "Producción de Alta Demanda",
-      "Ideal para Zonas Críticas",
-      "Instalación Premium Incluida",
-    ]
   },
   {
     id: "MegalodonTouch",
-    name: "Megalodón Touch Pro 8",
-    tagline: "Vending Touch Atlantis 300 Max + Mostrador + Clean 8",
+    eyebrow: "PAQUETE MEGALODÓN",
+    title: "Touch Pro 8",
+    badge: "Interfaz Touch 8\"",
+    theme: "teal",
     price: "$137,900",
-    gradient: "from-[#1e5670] to-[#17355b]",
+    tagline: "Vending Touch + Mostrador Tradicional Inox 304 + Clean 8",
     images: [
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_oh7wui.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png"
+      {
+        label: "Vending Touch",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_oh7wui.png",
+      },
+      {
+        label: "Mostrador Inox",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
+      },
+      {
+        label: "Clean 8",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png",
+      },
     ],
-    specs: [
-      "Atlantis 300 Touch Max (8\")",
-      "Mostrador Neptuno Inox 304",
-      "Vending Clean 8 Productos",
-      "Sensado Digital de Precisión",
-      "Audio Guía e Interfaz Color",
-      "Control de Ventas Digital",
-      "Máximo Impacto Visual",
-    ]
+    features: [
+      {
+        icon: Monitor,
+        title: 'Atlantis 300 Touch 8" con audio guía',
+        subtitle: "Sensado digital de precisión y alto impacto visual",
+      },
+      {
+        icon: Store,
+        title: "Mostrador Tradicional Inox 304",
+        subtitle: "Mesa sanitaria de lavado y llenado doble grado alimenticio",
+      },
+      {
+        icon: Layers,
+        title: "Vending Clean 8 Productos",
+        subtitle: "Despacho simultáneo de 8 productos de limpieza a granel",
+      },
+      {
+        icon: Coins,
+        title: "Control digital de litros y efectivo",
+        subtitle: "Monederos blindados con cambio automático inteligente",
+      },
+    ],
   },
   {
-    id: "MegalodonTouchMax",
-    name: "Megalodón Touch Max 8",
-    tagline: "Vending Touch Atlantis 300 Max + Mostrador + Clean 8",
-    price: "$164,950",
-    gradient: "from-[#17355b] via-[#245f73] to-[#2f7384]",
+    id: "MegalodonTradicionalMax",
+    eyebrow: "PAQUETE MEGALODÓN",
+    title: "Tradicional Max 8",
+    badge: "Con Ósmosis Inversa",
+    theme: "navy",
+    price: "$154,950",
+    tagline: "Vending Tradicional + Ósmosis + Mostrador Ósmosis Inversa + Clean 8",
     images: [
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776394713/touch_atlantis_max_q41zpd.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
-      "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png"
+      {
+        label: "Vending Max",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_max_e2obmt.png",
+      },
+      {
+        label: "Mostrador OI",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776403043/mostrador_osmosis_jqr3cb.png",
+      },
+      {
+        label: "Clean 8",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png",
+      },
     ],
-    specs: [
-      "Atlantis 300 Touch + Ósmosis",
-      "Mostrador Neptuno Inox 304",
-      "Vending Clean 8 Productos",
-      "La Estación de Mayor Tráfico",
-      "Automatización Inteligente",
-      "Pureza Premium Garantizada",
-      "El ROI más alto de la línea",
-    ]
+    features: [
+      {
+        icon: Gauge,
+        title: "Atlantis 300 Max + Ósmosis Inversa",
+        subtitle: "Botones de uso rudo con producción de alta demanda",
+      },
+      {
+        icon: Store,
+        title: "Mostrador Ósmosis Inversa Inox 304",
+        subtitle: "Eliminación de sarro y sales para zonas de agua dura",
+      },
+      {
+        icon: Layers,
+        title: "Vending Clean 8 Productos",
+        subtitle: "Portafolio amplio de limpieza 24/7 sin personal extra",
+      },
+      {
+        icon: Filter,
+        title: "Lámparas UV 30 LPM y ozono industrial",
+        subtitle: "Desinfección de alto flujo lista para alta rotación",
+      },
+    ],
+  },
+  {
+    id: "MegalodonTradicional",
+    eyebrow: "PAQUETE MEGALODÓN",
+    title: "Tradicional 8",
+    badge: "Inicio ultra capacidad",
+    theme: "amber",
+    price: "$127,900",
+    tagline: "Vending Tradicional + Mostrador Tradicional Inox 304 + Clean 8",
+    images: [
+      {
+        label: "Vending",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776397327/tradicional_atlantis_hbnrfy.png",
+      },
+      {
+        label: "Mostrador Inox",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400526/mostrador_djpelm.png",
+      },
+      {
+        label: "Clean 8",
+        src: "https://res.cloudinary.com/defkuaytw/image/upload/v1776400516/8_productos_vfaf1e.png",
+      },
+    ],
+    features: [
+      {
+        icon: Gauge,
+        title: "Atlantis 300 Tradicional",
+        subtitle: "Interfaz de botones físicos y filtración NSF 10×34",
+      },
+      {
+        icon: Store,
+        title: "Mostrador Tradicional Inox 304",
+        subtitle: "Bomba Jet 1.5 HP Inox para llenado rápido en mostrador",
+      },
+      {
+        icon: Layers,
+        title: "Vending Clean 8 Productos",
+        subtitle: "8 canales independientes con precio configurable por litro",
+      },
+      {
+        icon: Sparkles,
+        title: "Kit de inicio incluido de regalo",
+        subtitle: "Tinaco 2,500 L grado alimenticio + 8 bidones de 20 L",
+      },
+    ],
   },
 ];
 
-const extras = [
-  { name: "Upgrade Agua Alcalina", price: "$12,000 MXN", desc: "Doble tipo de agua en tu estación de ultra flujo." },
-  { name: "Seguro de Vending Anual", price: "$10,500 MXN", desc: "Protección integral para los tres módulos blindados." },
-  { name: "Aviso de Funcionamiento", price: "$3,500 MXN", desc: "Gestoría ante COFEPRIS / Salubridad." },
-  { name: "Mantenimiento Anual", price: "$15,000 MXN", desc: "Servicio preventivo para estación de alta demanda." },
+const INCLUIDO_TODOS = [
+  { icon: Filter, title: "Filtración NSF 10×34", subtitle: "Bombas Jet 1.5 HP y UV 30 LPM" },
+  { icon: Store, title: "Mostrador Inox 304", subtitle: "Mesa mixta de lavado y llenado doble" },
+  { icon: Layers, title: "Vending Clean 8", subtitle: "8 bombas de 1/2 HP con válvulas check" },
+  { icon: Sparkles, title: "Kit de regalo", subtitle: "Tinaco 2,500 L + 8 bidones de 20 L" },
 ];
 
-const sharedEngineering = [
+const COMPARATIVA = [
   {
-    category: "Ingeniería de Purificación",
+    feature: "Interfaz Vending Agua",
+    trad: "Botones físicos",
+    tradMax: "Botones físicos",
+    touch: 'Pantalla Touch 8" + audio',
+    touchMax: 'Pantalla Touch 8" + audio',
+  },
+  {
+    feature: "Mostrador sanitario",
+    trad: "Mostrador Tradicional",
+    tradMax: "Mostrador Ósmosis Inversa",
+    touch: "Mostrador Tradicional",
+    touchMax: "Mostrador Ósmosis Inversa",
+  },
+  {
+    feature: "Sistema Ósmosis Inversa",
+    trad: "No (filtración estándar)",
+    tradMax: "Sí (agua dura / sarro)",
+    touch: "No (filtración estándar)",
+    touchMax: "Sí (agua dura / sarro)",
+  },
+  {
+    feature: "Vending de limpieza",
+    trad: "Clean 8 productos",
+    tradMax: "Clean 8 productos",
+    touch: "Clean 8 productos",
+    touchMax: "Clean 8 productos",
+  },
+  {
+    feature: "Inversión del paquete",
+    trad: "$127,900 MXN",
+    tradMax: "$154,950 MXN",
+    touch: "$137,900 MXN",
+    touchMax: "$164,950 MXN",
+  },
+];
+
+const INGENIERIA_MEGALODON = [
+  {
+    category: "Purificación de Ultra Capacidad",
+    accent: "from-[#0B3B5B] to-[#1B7A96]",
     items: [
-      { name: "Planta de Ultra Capacidad", desc: "Equipada con tanques NSF de gran volumen y bombas Jet de 1.5 HP para flujo masivo." },
-      { name: "Mostrador Sanitario Neptuno", desc: "Mesa mixta de acero inoxidable 304 con tarja integrada para lavado y llenado doble." },
-      { name: "Sistemas de Desinfección", desc: "Lámparas UV de alto flujo (30 LPM) y generadores de ozono industriales." },
-    ]
+      {
+        icon: Filter,
+        name: "Planta de Alto Flujo",
+        desc: "Equipada con tanques NSF de gran volumen y bombas Jet de 1.5 HP diseñadas para demanda masiva.",
+      },
+      {
+        icon: Store,
+        name: "Mostrador Sanitario Inox 304",
+        desc: "Mesa mixta de acero inoxidable 304 con tarja integrada para lavado y llenado doble sin esperas.",
+      },
+      {
+        icon: ShieldCheck,
+        name: "Desinfección UV 30 LPM y Ozono",
+        desc: "Lámparas UV de alto flujo y generadores de ozono industriales para pureza constante.",
+      },
+    ],
   },
   {
-    category: "Vending Clean 8",
+    category: "Vending Clean 8 y Automatización",
+    accent: "from-[#1B7A96] to-[#0E9F8B]",
     items: [
-      { name: "8 Canales de Despacho", desc: "Ocho bombas independientes de 1/2 HP con válvulas check para un portafolio completo." },
-      { name: "Cobro Centralizado", desc: "Sistemas de monedero electrónico blindados con alta capacidad de cambio automático." },
-      { name: "Gestión Digital", desc: "Registro digital inalterable de litros vendidos por cada uno de los 8 productos." },
-    ]
-  }
-];
-
-const requirements = [
-  { title: "Espacio", desc: "Área sugerida de 35 m² a 45 m²." },
-  { title: "Infraestructura", desc: "Muro de 96x58 cm a 75 cm del suelo." },
-  { title: "Hidráulico", desc: "Drenaje de 2\" y 2 tinacos de 5,000L." },
-  { title: "Eléctrico", desc: "Líneas 127V independientes con tierra." },
-];
-
-const faqs = [
-  {
-    q: "¿Por qué el Megalodón es para zonas de tráfico masivo?",
-    a: "Por su capacidad de despacho simultáneo en agua y sus 8 canales de limpieza, lo que permite atender a múltiples clientes sin esperas, maximizando la facturación.",
-  },
-  {
-    q: "¿Qué incluye el kit de regalo?",
-    a: "Recibes un tinaco de 2,500 litros grado alimenticio y 8 bidones de 20 litros para los productos de limpieza.",
-  },
-  {
-    q: "¿Incluyen instalación y capacitación?",
-    a: "Sí, el paquete Megalodón incluye la instalación técnica profesional y la capacitación completa para operar la estación más potente de Darmax.",
+      {
+        icon: Beaker,
+        name: "8 Canales de Despacho",
+        desc: "Ocho bombas independientes de 1/2 HP con válvulas check para ofrecer un portafolio completo de limpieza.",
+      },
+      {
+        icon: Coins,
+        name: "Cobro Centralizado",
+        desc: "Sistemas de monedero electrónico blindados con alta capacidad de cambio automático.",
+      },
+      {
+        icon: Gauge,
+        name: "Gestión Digital de Ventas",
+        desc: "Registro exacto de litros despachados por cada uno de los 8 productos y el módulo de agua.",
+      },
+    ],
   },
 ];
 
-/* --- UI Components --- */
-function SectionTitle({ eyebrow, title, highlight, light = false, align = "center" }) {
-  const alignClass = align === "center" ? "text-center" : "text-left";
-  const eyebrowColor = light ? "text-blue-100" : "text-[#2f7384]";
-  const titleColor = light ? "text-white" : "text-slate-900";
+const DARMAX_FAMILY = [
+  {
+    icon: GraduationCap,
+    title: "Capacitación de estación total",
+    desc: "Dominarás la planta purificadora, el mostrador de alto flujo y los 8 canales de limpieza desde el arranque.",
+  },
+  {
+    icon: PlayCircle,
+    title: "Guías y manuales visuales",
+    desc: "Acceso a video tutoriales de mantenimiento preventivo, calibración y control diario de insumos.",
+  },
+  {
+    icon: Wrench,
+    title: "Respaldo técnico directo",
+    desc: "Soporte de ingenieros Darmax y disponibilidad permanente de refacciones originales.",
+  },
+  {
+    icon: UserCheck,
+    title: "Planeación de alto volumen",
+    desc: "Asesoría para distribución del local, rutas de reparto y estrategia de precios por zona.",
+  },
+];
 
-  return (
-    <div className={`mb-12 sm:mb-20 ${alignClass}`}>
-      {eyebrow && (
-        <span className={`text-[10px] sm:text-xs font-black uppercase tracking-[0.3em] mb-4 block ${eyebrowColor}`}>
-          {String(eyebrow)}
-        </span>
-      )}
-      <h2 className={`text-3xl sm:text-4xl md:text-6xl font-black tracking-tighter leading-tight ${titleColor}`}>
-        {String(title)} {highlight && <br className="hidden sm:block" />}
-        {highlight && (
-          <span className="inline-block pb-2 pr-6 text-transparent bg-clip-text bg-gradient-to-r from-[#2f7384] to-[#1e5670]">
-            {String(highlight)}
-          </span>
-        )}
-      </h2>
-    </div>
-  );
-}
+const EXTRAS = [
+  {
+    icon: Sparkles,
+    name: "Upgrade Agua Alcalina",
+    price: "$12,000 MXN",
+    desc: "Doble tipo de agua en tu estación de ultra flujo para atender también al segmento wellness.",
+  },
+  {
+    icon: ShieldCheck,
+    name: "Seguro de Vending Anual",
+    price: "$10,500 MXN",
+    desc: "Protección integral anual para los tres módulos blindados de tu estación Megalodón.",
+  },
+  {
+    icon: FileCheck2,
+    name: "Aviso de Funcionamiento",
+    price: "$3,500 MXN",
+    desc: "Gestoría completa de trámites ante COFEPRIS / Salubridad.",
+  },
+  {
+    icon: Wrench,
+    name: "Mantenimiento Anual",
+    price: "$15,000 MXN",
+    desc: "Servicio preventivo integral pensado para estaciones de alta demanda continua.",
+  },
+];
 
-const BundleCard = ({ bundle, index }) => {
+const REQUISITOS = [
+  { icon: Ruler, label: "Espacio sugerido", value: "Local de 35 a 45 m²" },
+  { icon: Store, label: "Infraestructura frontal", value: "Muro de 96 × 58 cm a 75 cm del suelo" },
+  { icon: Droplets, label: "Preparación hidráulica", value: 'Drenaje de 2" y 2 tinacos de 5,000 L' },
+  { icon: PlugZap, label: "Instalación eléctrica", value: "Líneas 127 V independientes con tierra" },
+];
+
+const FAQS = [
+  {
+    q: "¿Por qué Megalodón es ideal para zonas de tráfico masivo?",
+    a: "Por su capacidad de despacho simultáneo en mostrador y vending de agua, sumada a sus 8 canales de limpieza independientes. Permite atender a múltiples clientes sin filas y maximizar la facturación diaria.",
+  },
+  {
+    q: "¿Qué incluye el kit de regalo del paquete Megalodón?",
+    a: "Recibes un tinaco de 2,500 litros grado alimenticio y 8 bidones de 20 litros para iniciar la operación de todos tus canales de productos de limpieza.",
+  },
+  {
+    q: "¿Qué diferencia hay entre Tridente y Megalodón?",
+    a: "Ambos integran los 3 negocios en un solo local, pero Megalodón amplía el catálogo de limpieza de 5 a 8 productos e incorpora una configuración pensada para avenidas, fraccionamientos grandes y reparto a domicilio.",
+  },
+  {
+    q: "¿Incluyen instalación profesional y capacitación?",
+    a: "Sí. Todos los paquetes Megalodón incluyen instalación técnica profesional en tu local y capacitación completa para operar la estación más potente de Darmax.",
+  },
+];
+
+const CARD_THEMES = {
+  ocean: {
+    pillBg: "bg-[#0B3B5B]/10 text-[#0B3B5B]",
+    priceColor: "text-[#0B3B5B]",
+    iconBg: "bg-[#0B3B5B]/10 text-[#0B3B5B]",
+    tabActive: "bg-[#0B3B5B] text-white shadow-sm",
+    btn: "bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96] hover:from-[#082C45] hover:to-[#15637A] text-white shadow-md shadow-[#0B3B5B]/20",
+    border: "border-[#0B3B5B]/25",
+  },
+  teal: {
+    pillBg: "bg-[#1B7A96]/10 text-[#1B7A96]",
+    priceColor: "text-[#1B7A96]",
+    iconBg: "bg-[#1B7A96]/10 text-[#1B7A96]",
+    tabActive: "bg-[#1B7A96] text-white shadow-sm",
+    btn: "bg-gradient-to-r from-[#1B7A96] to-[#289FB8] hover:from-[#15637A] hover:to-[#1E8298] text-white shadow-md shadow-[#1B7A96]/20",
+    border: "border-[#1B7A96]/20",
+  },
+  navy: {
+    pillBg: "bg-[#17355B]/10 text-[#17355B]",
+    priceColor: "text-[#17355B]",
+    iconBg: "bg-[#17355B]/10 text-[#17355B]",
+    tabActive: "bg-[#17355B] text-white shadow-sm",
+    btn: "bg-gradient-to-r from-[#17355B] to-[#245F73] hover:from-[#102642] hover:to-[#1B4A5B] text-white shadow-md shadow-[#17355B]/20",
+    border: "border-[#17355B]/20",
+  },
+  amber: {
+    pillBg: "bg-amber-500/12 text-amber-700",
+    priceColor: "text-amber-700",
+    iconBg: "bg-amber-500/12 text-amber-700",
+    tabActive: "bg-amber-600 text-white shadow-sm",
+    btn: "bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/15",
+    border: "border-slate-200",
+  },
+};
+
+function MegalodonCard({ modelo }) {
   const [activeImg, setActiveImg] = useState(0);
-  
-  const nextImg = () => setActiveImg((prev) => (prev + 1) % bundle.images.length);
-  const prevImg = () => setActiveImg((prev) => (prev - 1 + bundle.images.length) % bundle.images.length);
+  const t = CARD_THEMES[modelo.theme];
 
   return (
     <motion.div
-      initial="initial"
-      whileInView="whileInView"
-      viewport={{ once: true }}
-      variants={fadeUp}
-      className={`flex flex-col ${index % 2 !== 0 ? "lg:flex-row-reverse" : "lg:flex-row"} items-center gap-10 lg:gap-16 bg-white rounded-[3rem] border border-slate-100 shadow-xl shadow-blue-900/5 overflow-hidden group`}
+      {...fadeUp}
+      className={`bg-white rounded-[2rem] border ${t.border} shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col`}
     >
-      {/* Carousel Container */}
-      <div className="w-full lg:w-1/2 aspect-video bg-[#f8fafc] relative overflow-hidden flex items-center justify-center">
-        <div className={`absolute inset-0 bg-gradient-to-br ${bundle.gradient} opacity-5 group-hover:opacity-10 transition-opacity duration-700`} />
-        
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeImg}
-            initial={{ opacity: 0, scale: 0.9, x: 20 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.9, x: -20 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="w-full h-full flex items-center justify-center p-8 sm:p-12"
-          >
-            <img
-              src={bundle.images[activeImg]}
-              className="max-w-full max-h-full object-contain relative z-10 drop-shadow-2xl"
-              alt={`${bundle.name} - ${activeImg}`}
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Custom Controls con Colores de Identidad */}
-        <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 flex justify-between z-20 pointer-events-none">
-          <button 
-            onClick={prevImg} 
-            className="p-4 rounded-full bg-white/90 shadow-xl pointer-events-auto hover:bg-[#245f73] hover:text-white transition-all transform hover:scale-110 active:scale-95 group/btn"
-          >
-            <ChevronDownIcon className="h-6 w-6 rotate-90 text-slate-400 group-hover/btn:text-white" />
-          </button>
-          <button 
-            onClick={nextImg} 
-            className="p-4 rounded-full bg-white/90 shadow-xl pointer-events-auto hover:bg-[#245f73] hover:text-white transition-all transform hover:scale-110 active:scale-95 group/btn"
-          >
-            <ChevronDownIcon className="h-6 w-6 -rotate-90 text-slate-400 group-hover/btn:text-white" />
-          </button>
+      {/* Header */}
+      <div className="p-6 sm:p-7 pb-0 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span className="text-[10px] font-black uppercase tracking-[0.26em] text-slate-400 block mb-1">
+            {modelo.eyebrow}
+          </span>
+          <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+            {modelo.title}
+          </h3>
         </div>
+        <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${t.pillBg}`}>
+          {modelo.badge}
+        </span>
+      </div>
 
-        {/* Indicators estilizados */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 z-20">
-          {bundle.images.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setActiveImg(i)}
-              className={`h-2.5 rounded-full transition-all duration-500 ${activeImg === i ? "w-12 bg-[#245f73]" : "w-2.5 bg-slate-300 hover:bg-slate-400"}`}
-            />
-          ))}
+      {/* 3-module interactive showcase */}
+      <div className="px-6 sm:px-7 pt-5">
+        <div className="rounded-2xl bg-gradient-to-b from-slate-50 to-cyan-50/40 border border-slate-100 p-4">
+          <div className="h-52 sm:h-56 flex items-center justify-center relative">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={activeImg}
+                src={modelo.images[activeImg].src}
+                alt={`${modelo.title} - ${modelo.images[activeImg].label}`}
+                loading="lazy"
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.25 }}
+                className="max-h-48 sm:max-h-52 w-auto object-contain drop-shadow-lg"
+              />
+            </AnimatePresence>
+          </div>
+          <div className="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+            {modelo.images.map((img, idx) => (
+              <button
+                key={img.label}
+                type="button"
+                onClick={() => setActiveImg(idx)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                  activeImg === idx
+                    ? t.tabActive
+                    : "bg-white text-slate-500 border border-slate-200 hover:text-slate-800"
+                }`}
+              >
+                {img.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Info Container */}
-      <div className="w-full lg:w-1/2 p-10 sm:p-14 flex flex-col h-full">
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#245f73] mb-2">{bundle.tagline}</span>
-        <h3 className="text-3xl sm:text-4xl font-black text-slate-900 leading-tight mb-6">{bundle.name}</h3>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 mb-10">
-           {bundle.specs.map((s, idx) => (
-             <div key={idx} className="flex items-start gap-3 text-xs font-bold text-slate-500 uppercase tracking-tight">
-               <CheckIcon className="h-4 w-4 text-[#2f7384] mt-0.5 shrink-0" />
-               <span>{String(s)}</span>
-             </div>
-           ))}
+      {/* Price & Tagline */}
+      <div className="px-6 sm:px-7 pt-5">
+        <p className="text-xs font-semibold text-slate-500 mb-2">{modelo.tagline}</p>
+        <div className="flex items-baseline gap-2">
+          <span className={`text-3xl sm:text-4xl font-black tracking-tight ${t.priceColor}`}>
+            {modelo.price}
+          </span>
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            MXN + IVA
+          </span>
         </div>
+      </div>
 
-        <div className="mt-auto pt-8 border-t border-slate-50 flex flex-col sm:flex-row justify-between items-center gap-8">
-          <div className="text-center sm:text-left">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Inversión Desde</span>
-            <span className="text-4xl font-black text-slate-900 tracking-tighter">{bundle.price}</span>
-          </div>
-          <Link
-            to="/configurar-paquete/Megalodon"
-            className="w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-[#2f7384] to-[#17355b] text-white font-black rounded-2xl hover:shadow-2xl hover:shadow-blue-500/30 transition-all text-xs uppercase tracking-widest text-center"
-          >
-            Seleccionar Megalodón
-          </Link>
-        </div>
+      {/* Features */}
+      <div className="p-6 sm:p-7 pt-5 space-y-3.5 flex-1">
+        {modelo.features.map((feat) => {
+          const Icon = feat.icon;
+          return (
+            <div key={feat.title} className="flex items-start gap-3">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.iconBg}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-900 leading-snug">{feat.title}</p>
+                <p className="text-xs text-slate-500 leading-relaxed">{feat.subtitle}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* CTA */}
+      <div className="px-6 sm:px-7 pb-6 sm:pb-7">
+        <Link
+          to="/configurar-paquete/Megalodon"
+          className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl font-bold text-sm transition-all ${t.btn}`}
+        >
+          <span>Configurar {modelo.title}</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     </motion.div>
   );
-};
-
-const ComparisonTable = () => (
-  <div className="overflow-x-auto rounded-[2.5rem] border border-slate-200 bg-white shadow-xl shadow-blue-900/5">
-    <table className="w-full text-left border-collapse min-w-[900px]">
-      <thead>
-        <tr className="bg-[#17355b] text-white">
-          <th className="p-7 text-[10px] font-black uppercase tracking-widest border-r border-white/10">Atributo</th>
-          <th className="p-7 text-[10px] font-black uppercase tracking-widest border-r border-white/10 text-center">Tradicional 8</th>
-          <th className="p-7 text-[10px] font-black uppercase tracking-widest border-r border-white/10 text-center text-blue-300">Tradicional Max</th>
-          <th className="p-7 text-[10px] font-black uppercase tracking-widest border-r border-white/10 text-center">Touch Pro 8</th>
-          <th className="p-7 text-[10px] font-black uppercase tracking-widest text-center text-blue-300">Touch Max 8</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100 font-medium">
-        {[
-          { label: "Canales de Limpieza", vals: ["8", "8", "8", "8"] },
-          { label: "Ósmosis Inversa Industrial", vals: [false, true, false, true] },
-          { label: "Interfaz de Agua", vals: ["Botones", "Botones", "Touch 8\"", "Touch 8\""] },
-          { label: "Sensado de Precisión", vals: ["Temporizado", "Digital", "Digital", "Digital"] },
-          { label: "Capacidad Producción", vals: ["Industrial", "Máxima", "Industrial", "Máxima"] },
-          { label: "Inversión Sugerida", vals: ["$127,900", "$154,950", "$137,900", "$164,950"], bold: true },
-        ].map((row, i) => (
-          <tr key={i} className="hover:bg-blue-50/20 transition-colors">
-            <td className="p-7 text-slate-900 font-black text-xs uppercase tracking-tight">{row.label}</td>
-            {row.vals.map((v, idx) => (
-              <td key={idx} className={`p-7 text-sm text-center ${row.bold ? "font-black text-slate-900" : "text-slate-500"}`}>
-                {typeof v === "boolean" ? (
-                  v ? <CheckIcon className="h-6 w-6 text-blue-600 mx-auto" /> : <XMarkIcon className="h-6 w-6 text-slate-200 mx-auto" />
-                ) : v}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+}
 
 export default function MegalodonInfo() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [openFaq, setOpenFaq] = useState(0);
+  const [formData, setFormData] = useState({
+    nombre: "",
+    telefono: "",
+    ciudad: "",
+    modelo: "Megalodón Touch Max 8 ($164,950)",
+  });
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [pathname]);
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const text = `Hola Darmax, me interesa recibir cotización del paquete *${formData.modelo}*.%0A%0ANombre: ${encodeURIComponent(
+      formData.nombre || "Sin especificar"
+    )}%0ATeléfono: ${encodeURIComponent(
+      formData.telefono || "Sin especificar"
+    )}%0ACiudad: ${encodeURIComponent(formData.ciudad || "Sin especificar")}`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank", "noopener,noreferrer");
+  };
+
+  const productSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "Estación de Ultra Capacidad Megalodón Darmax",
+    description:
+      "La estación más completa de Darmax: purificadora vending 24/7, mostrador sanitario en acero inoxidable 304 y vending Clean de 8 productos de limpieza.",
+    brand: { "@type": "Brand", name: "Darmax" },
+    offers: {
+      "@type": "AggregateOffer",
+      lowPrice: "127900",
+      highPrice: "164950",
+      priceCurrency: "MXN",
+      availability: "https://schema.org/InStock",
+    },
+  };
+
+  const titleLetters = "Megalodón".split("");
+
   return (
-    <div className="min-h-screen bg-white selection:bg-[#2f7384] selection:text-white font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-[#f7fbfc] text-slate-900 overflow-x-clip">
+      <SEO
+        title="Paquete Megalodón Ultra Capacidad | Purificadora, Mostrador y Clean 8 | Darmax"
+        description="Descubre las 4 configuraciones del paquete Megalodón de Darmax desde $127,900 MXN: Vending de Agua 24/7, Mostrador Inox 304 y Vending Clean de 8 productos."
+      />
       <Helmet>
-        <title>Estación Megalodón | Vending de Ultra Capacidad | Darmax</title>
-        <meta name="description" content="Domina zonas de alto tráfico con la Estación Megalodón. Agua purificada, mostrador profesional y recarga de 8 productos de limpieza." />
+        <script type="application/ld+json">{JSON.stringify(productSchema)}</script>
       </Helmet>
 
-      <SEO 
-        title="Megalodón - El Paquete Más Potente de México"
-        description="Selecciona la ultra capacidad para tu negocio. Purificación Atlantis Max y Vending Clean de 8 productos en una estación total."
-      />
-
-      {/* HERO SECTION */}
-      <section className="relative min-h-[90vh] flex items-center pt-32 pb-20 bg-slate-900">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="/img/Iniciatunegocio/fachadacalle.jpg"
-            alt="Megalodón Darmax Ultra Tráfico"
-            className="w-full h-full object-cover opacity-15"
+      {/* ================================================================
+          1. HERO FULL-BLEED TRANSPARENT FACADE + ANIMATED OCEAN SPHERE
+         ================================================================ */}
+      <section className="relative w-full pt-24 sm:pt-24 lg:pt-20 bg-gradient-to-b from-[#e6f3f7] via-[#f1f8fa] to-[#f7fbfc] overflow-hidden">
+        <div className="relative w-full">
+          {/* Animated Deep Ocean Petrol-Teal Sphere behind left tree */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.72, y: 42 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1.05, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-[6%] top-[2%] sm:top-[3%] w-[52vw] max-w-[760px] aspect-square rounded-full z-0"
+            style={{
+              background:
+                "radial-gradient(circle at 38% 36%, #5CCDE0 0%, #1B7A96 48%, #0B3B5B 100%)",
+            }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#17355b]/80 via-slate-900/60 to-slate-900" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#2f7384]/20 via-transparent to-[#1e5670]/10" />
-        </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 w-full">
-          <motion.div initial="initial" whileInView="whileInView" viewport={{ once: true }} variants={fadeUp} className="max-w-3xl">
-            <span className="inline-block px-5 py-1.5 rounded-full bg-blue-500/10 text-[#2f7384] text-[10px] font-black uppercase tracking-[0.3em] mb-8 border border-blue-500/20 backdrop-blur-sm">
-              Ultra-High Capacity: Megalodón Edition
-            </span>
-            <h1 className="text-4xl sm:text-6xl md:text-8xl font-black text-white tracking-tighter leading-tight mb-8">
-              Domina puntos <br />
-              de alto <span className="inline-block pb-2 pr-6 text-transparent bg-clip-text bg-gradient-to-r from-[#2f7384] to-[#1e5670]">tráfico.</span>
+          {/* Subtle Light Beam Flash that reveals title */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: [0, 0.45, 0], scale: [0.6, 1.15, 1.3] }}
+            transition={{ duration: 1.1, delay: 0.65, ease: "easeOut" }}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[5%] w-[46vw] max-w-[540px] h-[20vw] max-h-[220px] rounded-full blur-3xl z-[5]"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(92,205,224,0.45) 0%, rgba(11,59,91,0) 70%)",
+            }}
+          />
+
+          {/* Headline inside open sky between the two trees */}
+          <div className="pointer-events-none absolute inset-x-0 top-[3%] sm:top-[5%] md:top-[6.5%] z-20 flex flex-col items-center text-center px-4">
+            <motion.span
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.6 }}
+              className="text-[9px] sm:text-xs md:text-sm font-black uppercase tracking-[0.28em] text-[#0B3B5B]/85 mb-0.5 sm:mb-1"
+            >
+              ESTACIÓN DE ULTRA CAPACIDAD
+            </motion.span>
+            <h1 className="flex items-center justify-center flex-wrap text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5rem] font-black tracking-tight leading-[1.12] pb-1">
+              {titleLetters.map((char, idx) => (
+                <motion.span
+                  key={`${char}-${idx}`}
+                  initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  transition={{
+                    duration: 0.55,
+                    delay: 0.72 + idx * 0.05,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="inline-block text-transparent bg-clip-text bg-gradient-to-b from-[#07263D] via-[#0B3B5B] to-[#1B7A96] drop-shadow-[0_2px_10px_rgba(255,255,255,0.75)]"
+                >
+                  {char}
+                </motion.span>
+              ))}
             </h1>
-            <p className="text-lg sm:text-xl text-slate-300 mb-12 max-w-xl leading-relaxed">
-              La Estación Megalodón es la herramienta definitiva para conquistar ubicaciones estratégicas. Agua purificada, lavado profesional Neptuno y 8 canales de limpieza a granel.
+          </div>
+
+          {/* Full-bleed Uncropped Storefront Facade (Transparent RGBA WebP) */}
+          <motion.img
+            src="/img/fachadas/fachada-megalodon.webp"
+            alt="Fachada de estación Darmax Megalodón de ultra capacidad con purificadora, mostrador, vending Clean 8 y reparto"
+            width={1152}
+            height={864}
+            fetchPriority="high"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, ease: "easeOut" }}
+            className="relative z-10 w-full h-auto block select-none"
+          />
+        </div>
+      </section>
+
+      {/* ================================================================
+          2. PROPUESTA DE VALOR + 2 TARJETAS DE IMPACTO
+         ================================================================ */}
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div {...fadeUp} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B3B5B]/10 text-[#0B3B5B] text-xs font-extrabold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" />
+              El formato insignia de mayor volumen
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+              ¿Por qué invertir en la{" "}
+              <span className="inline-block pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96]">
+                estación Megalodón?
+              </span>
+            </h2>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              Pensada para avenidas, zonas comerciales y fraccionamientos de alto flujo. Reúne
+              purificadora automática 24/7, mostrador sanitario Inox 304 para venta directa o
+              reparto y el vending Clean de 8 productos para cubrir todo el abasto del hogar en un
+              solo establecimiento.
             </p>
-            <div className="flex flex-wrap gap-5">
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 to="/configurar-paquete/Megalodon"
-                className="px-12 py-5 bg-gradient-to-r from-[#2f7384] to-[#245f73] hover:shadow-[#2f7384]/20 text-white font-black rounded-2xl shadow-2xl transition-all transform hover:scale-105 uppercase tracking-widest text-xs"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96] hover:from-[#082C45] hover:to-[#15637A] text-white font-bold text-sm shadow-lg shadow-[#0B3B5B]/20 transition-all"
               >
-                Configurar mi Estación
+                <span>Cotizar mi Megalodón</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
-              <button
-                onClick={() => document.getElementById("modelos").scrollIntoView({ behavior: "smooth" })}
-                className="px-12 py-5 bg-white/5 hover:bg-white/10 text-white font-black rounded-2xl border border-white/10 transition-all uppercase tracking-widest text-xs backdrop-blur-sm"
+              <a
+                href="#modelos-megalodon"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white border border-slate-200 hover:border-[#0B3B5B]/40 text-slate-700 font-bold text-sm transition-all"
               >
-                Ver Combinaciones
-              </button>
+                <span>Ver las 4 configuraciones</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0B3B5B] to-[#1B7A96] text-white flex flex-col items-center justify-center shrink-0 shadow-md shadow-[#0B3B5B]/20">
+                <span className="text-2xl font-black leading-none">8</span>
+                <span className="text-[9px] font-bold tracking-widest uppercase text-cyan-200">
+                  CANALES
+                </span>
+              </div>
+              <div>
+                <p className="text-base font-black text-slate-900">Catálogo completo de limpieza</p>
+                <p className="text-sm text-slate-500 leading-snug mt-0.5">
+                  8 productos a granel 24/7 más despacho simultáneo de agua en vending y mostrador.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white flex flex-col items-center justify-center shrink-0 shadow-md">
+                <span className="text-lg font-black leading-none">304</span>
+                <span className="text-[10px] font-bold tracking-widest uppercase text-cyan-300">
+                  INOX
+                </span>
+              </div>
+              <div>
+                <p className="text-base font-black text-slate-900">Ingeniería de tráfico masivo</p>
+                <p className="text-sm text-slate-500 leading-snug mt-0.5">
+                  Lámparas UV 30 LPM, bombas Jet 1.5 HP y mostrador blindado en acero inoxidable.
+                </p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ================================================================
+          3. LAS 4 CONFIGURACIONES MEGALODÓN
+         ================================================================ */}
+      <section id="modelos-megalodon" className="py-14 sm:py-20 bg-white border-y border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="text-center max-w-3xl mx-auto mb-12">
+            <span className="text-xs font-black uppercase tracking-[0.26em] text-[#1B7A96] block mb-2">
+              ELIGE TU CONFIGURACIÓN DE ALTO VOLUMEN
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+              4 versiones{" "}
+              <span className="inline-block pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96]">
+                Megalodón
+              </span>{" "}
+              listas para crecer
+            </h2>
+            <p className="text-slate-600 text-base sm:text-lg mt-2">
+              Todas incluyen Vending Clean de 8 productos y Mostrador Inox 304; selecciona interfaz
+              Tradicional o Touch 8&quot; y agrega Ósmosis Inversa si tu zona tiene agua dura.
+            </p>
+          </motion.div>
+
+          {/* 2x2 Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {MODELOS.map((modelo) => (
+              <MegalodonCard key={modelo.id} modelo={modelo} />
+            ))}
+          </div>
+
+          {/* Strip incluido en los 4 */}
+          <motion.div
+            {...fadeUp}
+            className="mt-10 rounded-3xl bg-gradient-to-r from-[#07263D] via-[#0B3B5B] to-[#1B7A96] p-6 sm:p-8 text-white"
+          >
+            <p className="text-xs font-black uppercase tracking-[0.24em] text-cyan-200 mb-5 text-center sm:text-left">
+              INCLUIDO EN TODAS LAS VERSIONES MEGALODÓN
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {INCLUIDO_TODOS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.title} className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5 text-cyan-200" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white leading-snug">{item.title}</p>
+                      <p className="text-xs text-cyan-100/85 mt-0.5">{item.subtitle}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+
+          {/* Tabla comparativa rápida */}
+          <motion.div
+            {...fadeUp}
+            className="mt-10 overflow-x-auto rounded-3xl border border-slate-200 bg-slate-50/50"
+          >
+            <table className="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr className="bg-slate-100/80 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  <th className="py-4 px-5 font-black">Característica</th>
+                  <th className="py-4 px-4 font-black text-slate-800">Tradicional 8</th>
+                  <th className="py-4 px-4 font-black text-[#17355B]">Tradicional Max 8</th>
+                  <th className="py-4 px-4 font-black text-[#1B7A96]">Touch Pro 8</th>
+                  <th className="py-4 px-4 font-black text-[#0B3B5B]">Touch Max 8</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-sm">
+                {COMPARATIVA.map((row) => (
+                  <tr key={row.feature} className="bg-white hover:bg-cyan-50/40 transition-colors">
+                    <td className="py-3.5 px-5 font-bold text-slate-900">{row.feature}</td>
+                    <td className="py-3.5 px-4 text-slate-600">{row.trad}</td>
+                    <td className="py-3.5 px-4 text-slate-700 font-medium">{row.tradMax}</td>
+                    <td className="py-3.5 px-4 text-slate-700 font-medium">{row.touch}</td>
+                    <td className="py-3.5 px-4 text-[#0B3B5B] font-bold">{row.touchMax}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          4. INGENIERÍA DE ULTRA CAPACIDAD
+         ================================================================ */}
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div {...fadeUp} className="text-center max-w-3xl mx-auto mb-12">
+          <span className="text-xs font-black uppercase tracking-[0.26em] text-[#1B7A96] block mb-2">
+            INGENIERÍA INDUSTRIAL DARMAX
+          </span>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+            Potencia preparada para{" "}
+            <span className="inline-block pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96]">
+              alta demanda diaria
+            </span>
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+          {INGENIERIA_MEGALODON.map((group) => (
+            <motion.div
+              key={group.category}
+              {...fadeUp}
+              className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm"
+            >
+              <span
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r ${group.accent} mb-6 shadow-sm`}
+              >
+                {group.category}
+              </span>
+              <div className="space-y-5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.name} className="flex items-start gap-4">
+                      <div className="w-11 h-11 rounded-2xl bg-cyan-50 text-[#0B3B5B] flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-black text-slate-900">{item.name}</h3>
+                        <p className="text-sm text-slate-600 leading-relaxed mt-0.5">{item.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ================================================================
+          5. MAPA DE ÓSMOSIS INVERSA EN MÉXICO
+         ================================================================ */}
+      <section className="py-14 sm:py-20 bg-white border-y border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            {...fadeUp}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center bg-gradient-to-br from-[#eff8fa] to-white rounded-[2.25rem] p-6 sm:p-10 border border-cyan-100"
+          >
+            <div className="lg:col-span-5 space-y-4">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.22em] text-[#1B7A96]">
+                <MapPin className="w-4 h-4" />
+                Calidad de agua en México
+              </span>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+                ¿Tu localidad requiere{" "}
+                <span className="inline-block pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96]">
+                  Ósmosis Inversa?
+                </span>
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Para zonas con exceso de sarro, minerales o agua salobre, las versiones{" "}
+                <strong>Megalodón Max</strong> equipan Ósmosis Inversa tanto en la purificadora
+                automática como en el mostrador sanitario, asegurando sabor ligero en cada llenado.
+              </p>
+              <div className="flex items-start gap-2.5 p-4 rounded-2xl bg-white border border-cyan-100 text-xs text-slate-600">
+                <Info className="w-4 h-4 text-[#0B3B5B] shrink-0 mt-0.5" />
+                <span>
+                  Te asesoramos sin costo para revisar la dureza del agua de tu municipio y elegir
+                  la configuración ideal antes de fabricar tu estación.
+                </span>
+              </div>
+            </div>
+            <div className="lg:col-span-7 flex items-center justify-center">
+              <img
+                src="/img/atlantis/mapa-mexico-osmosis.svg"
+                alt="Mapa de zonas recomendadas para Ósmosis Inversa en México"
+                loading="lazy"
+                className="w-full max-w-xl h-auto object-contain"
+              />
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* SECCIÓN MODELOS (HORIZONTAL ZIGZAG CON CARUSEL) */}
-      <section id="modelos" className="py-24 sm:py-32 bg-white">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10">
-          <SectionTitle 
-            eyebrow="Gama de Potencia"
-            title="Cuatro variaciones"
-            highlight="de ultra capacidad."
-          />
-          
-          <div className="space-y-12 sm:space-y-20">
-            {megalodonBundles.map((m, i) => (
-              <BundleCard key={m.id} bundle={m} index={i} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SECCIÓN TABLA COMPARATIVA */}
-      <section className="py-24 sm:py-32 bg-[#f1f5f9]/40">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10">
-          <SectionTitle 
-            eyebrow="Transparencia Técnica"
-            title="Diferencias que"
-            highlight="impulsan tu éxito."
-          />
-          <ComparisonTable />
-        </div>
-      </section>
-
-      {/* SECCIÓN INGENIERÍA ULTRA */}
-      <section id="tecnico" className="py-24 sm:py-32 bg-white">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10">
-          <SectionTitle 
-            eyebrow="Integración Industrial"
-            title="Ingeniería total"
-            highlight="en una sola unidad."
-          />
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
-            {sharedEngineering.map((cat, i) => (
-              <motion.div key={cat.category} initial="initial" whileInView="whileInView" viewport={{ once: true }} variants={fadeUp}>
-                <div className="flex items-center gap-4 mb-8">
-                  <div className="w-12 h-12 rounded-xl bg-[#17355b] flex items-center justify-center text-white shadow-lg">
-                    {i === 0 ? <WrenchIcon className="w-6 h-6" /> : <ArchiveBoxIcon className="w-6 h-6" />}
-                  </div>
-                  <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase">{String(cat.category)}</h3>
-                </div>
-                <div className="space-y-6">
-                  {cat.items.map((item) => (
-                    <div key={item.name} className="group p-10 rounded-[2rem] bg-white border border-slate-100 hover:border-[#2f7384] transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-blue-900/5">
-                      <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-2 group-hover:text-[#245f73] transition-colors">{String(item.name)}</h4>
-                      <p className="text-slate-500 text-sm font-medium leading-relaxed">{String(item.desc)}</p>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SECCIÓN EXTRAS & UPGRADES */}
-      <section className="py-24 sm:py-32 bg-[#F8FAFC] border-y border-slate-100">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10">
-          <SectionTitle 
-            eyebrow="Personalización"
-            title="Completa tu"
-            highlight="estación Megalodón."
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {extras.map((extra, i) => (
-              <motion.div key={i} initial="initial" whileInView="whileInView" viewport={{ once: true }} variants={fadeUp} transition={{ delay: i * 0.1 }} className="p-8 bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all text-center">
-                <h4 className="font-black text-slate-900 uppercase tracking-tighter mb-2">{extra.name}</h4>
-                <p className="text-xs text-slate-500 mb-6 font-medium leading-relaxed">{extra.desc}</p>
-                <div className="text-xl font-black text-[#2f7384]">{extra.price}</div>
-              </motion.div>
-            ))}
-          </div>
-          <div className="mt-12 flex items-center justify-center gap-3 p-6 bg-amber-50 rounded-2xl border border-amber-100 text-amber-800 text-sm max-w-2xl mx-auto">
-            <ExclamationTriangleIcon className="w-6 h-6 shrink-0" />
-            <p className="font-medium">
-              <strong>Nota importante:</strong> El paquete incluye bidones iniciales para limpieza, pero no incluye racks metálicos para los mismos ni envases para el cliente final.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* SECCIÓN REQUERIMIENTOS & PAGO */}
-      <section className="py-24 sm:py-32 bg-[#17355b] relative overflow-hidden text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(47,115,132,0.2),transparent)]" />
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center gap-20">
-            <div className="lg:w-2/5 text-left">
-              <SectionTitle 
-                align="left"
-                light
-                eyebrow="Inversión Segura"
-                title="Términos y"
-                highlight="requerimientos."
-              />
-              <p className="text-blue-100/70 text-lg mb-12 leading-relaxed font-medium">
-                La Estación Megalodón es un proyecto de alto nivel. Te acompañamos en cada etapa, desde la preparación del local hasta la capacitación de tu personal.
+      {/* ================================================================
+          6. DARMAX FAMILY (ACOMPAÑAMIENTO)
+         ================================================================ */}
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div {...fadeUp} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-5">
+            <div className="relative rounded-[2rem] overflow-hidden bg-gradient-to-br from-[#0B3B5B] to-[#1B7A96] p-6 sm:p-8 text-white shadow-xl shadow-[#0B3B5B]/15">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider mb-4">
+                <Award className="w-3.5 h-3.5 text-cyan-200" />
+                Darmax Family
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black leading-tight mb-3">
+                Escala tu negocio con acompañamiento experto
+              </h3>
+              <p className="text-sm text-cyan-100 leading-relaxed mb-6">
+                Desde la preparación hidráulica de tu local hasta la operación diaria de tus tres
+                líneas de venta, avanzas respaldado por ingenieros y asesores Darmax.
               </p>
-              
-              <div className="space-y-6">
-                <div className="flex items-center gap-4 group">
-                   <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-[#7DD3FC] transition-colors">
-                     <CreditCardIcon className="w-6 h-6" />
-                   </div>
-                   <div>
-                     <h5 className="font-black uppercase tracking-widest text-[10px] text-blue-200">Forma de Pago</h5>
-                     <p className="font-bold text-sm">50% Anticipo / 50% Contra Entrega</p>
-                   </div>
-                </div>
-                <div className="flex items-center gap-4 group">
-                   <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-[#7DD3FC] transition-colors">
-                     <ClockIcon className="w-6 h-6" />
-                   </div>
-                   <div>
-                     <h5 className="font-black uppercase tracking-widest text-[10px] text-blue-200">Tiempo de Entrega</h5>
-                     <p className="font-bold text-sm">15 a 20 Días Naturales</p>
-                   </div>
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                <img
+                  src="/img/atlantis/emprendedora.webp"
+                  alt="Emprendedora operando estación Darmax"
+                  loading="lazy"
+                  className="w-full h-36 object-cover rounded-2xl border border-white/20"
+                />
+                <img
+                  src="/img/atlantis/monedas-mxn.webp"
+                  alt="Flujo constante de efectivo en estación Darmax"
+                  loading="lazy"
+                  className="w-full h-36 object-cover rounded-2xl border border-white/20"
+                />
               </div>
             </div>
-            
-            <div className="lg:w-3/5 grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
-              {requirements.map((r) => (
-                <div key={r.title} className="p-10 rounded-[2.5rem] bg-white/5 border border-white/10 backdrop-blur-md group hover:bg-white/10 transition-all duration-700">
-                  <h5 className="text-[#2f7384] font-black text-[10px] uppercase tracking-[0.3em] mb-4">{String(r.title)}</h5>
-                  <p className="text-white text-xl font-bold tracking-tight leading-snug">{String(r.desc)}</p>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {DARMAX_FAMILY.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-[#0B3B5B]/10 text-[#0B3B5B] flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-base font-black text-slate-900 mb-1.5">{item.title}</h4>
+                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ================================================================
+          7. EXTRAS Y MEJORAS OPCIONALES
+         ================================================================ */}
+      <section className="py-14 sm:py-20 bg-white border-y border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-black uppercase tracking-[0.26em] text-[#1B7A96] block mb-2">
+              PERSONALIZA TU ESTACIÓN
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+              Extras y servicios{" "}
+              <span className="inline-block pb-1.5 text-transparent bg-clip-text bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96]">
+                opcionales
+              </span>
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {EXTRAS.map((extra) => {
+              const Icon = extra.icon;
+              return (
+                <motion.div
+                  key={extra.name}
+                  {...fadeUp}
+                  className="rounded-3xl p-6 bg-[#f7fbfc] border border-slate-200/80 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="w-11 h-11 rounded-2xl bg-white border border-cyan-100 text-[#0B3B5B] flex items-center justify-center mb-4 shadow-sm">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900 mb-1.5">{extra.name}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{extra.desc}</p>
+                  </div>
+                  <p className="mt-5 pt-4 border-t border-slate-200/80 text-lg font-black text-[#0B3B5B]">
+                    {extra.price}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          8. RESPALDO TÉCNICO E INSTALACIÓN PROFESIONAL
+         ================================================================ */}
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div
+          {...fadeUp}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-slate-900 text-white rounded-[2.25rem] p-6 sm:p-10 overflow-hidden"
+        >
+          <div className="lg:col-span-7 space-y-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/15 text-cyan-300 text-xs font-extrabold uppercase tracking-wider">
+              <BadgeCheck className="w-4 h-4" />
+              Fabricantes directos en México
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-[1.2] pb-1">
+              Instalación llave en mano para estaciones de alto rendimiento
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Nuestro equipo técnico ejecuta la integración completa de tu planta de ultra flujo,
+              mostrador sanitario en acero inoxidable y los 8 canales de limpieza para que abras
+              tus puertas con calibración exacta desde el primer día.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {[
+                "Montaje técnico profesional en toda la República",
+                "Capacitación completa para operar agua y Clean 8",
+                "Abasto garantizado de refacciones e insumos",
+                "Garantía directa de fabricante sin intermediarios",
+              ].map((point) => (
+                <div key={point} className="flex items-start gap-2.5 text-sm text-slate-200">
+                  <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                  <span>{point}</span>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+          <div className="lg:col-span-5">
+            <img
+              src="/img/atlantis/instalador-darmax.webp"
+              alt="Técnico especialista Darmax realizando instalación profesional"
+              loading="lazy"
+              className="w-full h-72 sm:h-80 object-cover rounded-3xl border border-white/10"
+            />
+          </div>
+        </motion.div>
       </section>
 
-      {/* SECCIÓN FAQ */}
-      <section className="py-24 sm:py-32 bg-white">
-        <div className="max-w-4xl mx-auto px-6 sm:px-10">
-          <SectionTitle 
-            eyebrow="Resolviendo Dudas"
-            title="Preguntas"
-            highlight="frecuentes."
-          />
-          <div className="space-y-5 border border-slate-100 rounded-[3.5rem] overflow-hidden shadow-xl shadow-blue-900/5">
-            {faqs.map((f, i) => (
-              <details key={i} className="group border-b border-slate-50 last:border-none">
-                <summary className="cursor-pointer list-none p-10 font-black text-slate-800 flex items-center justify-between hover:bg-[#f1f5f9] transition-colors uppercase tracking-tight text-sm">
-                  {String(f.q)}
-                  <div className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 group-open:rotate-180 transition-transform duration-500">
-                    <ChevronDownIcon className="h-4 w-4" />
+      {/* ================================================================
+          9. CONDICIONES COMERCIALES Y REQUISITOS DEL LOCAL
+         ================================================================ */}
+      <section className="py-14 sm:py-20 bg-white border-y border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <motion.div {...fadeUp} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-3xl p-6 sm:p-8 bg-[#f7fbfc] border border-slate-200/80 flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#0B3B5B]/10 text-[#0B3B5B] flex items-center justify-center shrink-0">
+                <CreditCard className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  Esquema de pago
+                </span>
+                <h3 className="text-xl font-black text-slate-900 mt-0.5">
+                  50% anticipo · 50% contra entrega
+                </h3>
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  Apartas la fabricación de tu estación Megalodón con el 50% y liquidas el saldo al
+                  entregar e instalar tu equipamiento.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-3xl p-6 sm:p-8 bg-[#f7fbfc] border border-slate-200/80 flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#1B7A96]/10 text-[#1B7A96] flex items-center justify-center shrink-0">
+                <Clock className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  Tiempo estimado de entrega
+                </span>
+                <h3 className="text-xl font-black text-slate-900 mt-0.5">
+                  15 a 20 días naturales
+                </h3>
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  Fabricación a medida, pruebas de flujo continuo y envío nacional asegurado hasta
+                  tu local.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div {...fadeUp}>
+            <h3 className="text-2xl font-black text-slate-900 mb-5">Requisitos del local</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {REQUISITOS.map((req) => {
+                const Icon = req.icon;
+                return (
+                  <div
+                    key={req.label}
+                    className="rounded-2xl p-5 bg-white border border-slate-200/90 shadow-sm"
+                  >
+                    <Icon className="w-5 h-5 text-[#0B3B5B] mb-3" />
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {req.label}
+                    </p>
+                    <p className="text-sm font-black text-slate-900 mt-1">{req.value}</p>
                   </div>
-                </summary>
-                <div className="px-10 pb-10 text-slate-500 text-base leading-relaxed font-medium">
-                  {String(f.a)}
-                </div>
-              </details>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="py-24 sm:py-40 bg-slate-900 text-center relative overflow-hidden">
-        <div className="absolute inset-0 z-0 opacity-10">
-          <img src="/img/Iniciatunegocio/fachadacalle.jpg" alt="Darmax Megalodón" className="w-full h-full object-cover" />
-        </div>
-        <div className="relative z-10 max-w-4xl mx-auto px-6">
-          <h2 className="text-4xl sm:text-7xl font-black text-white tracking-tighter leading-tight mb-10">
-            Domina el mercado <br />
-            <span className="inline-block pb-2 pr-6 text-transparent bg-clip-text bg-gradient-to-r from-[#2f7384] to-[#1e5670]">con la Estación Total.</span>
+      {/* ================================================================
+          10. PREGUNTAS FRECUENTES
+         ================================================================ */}
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+        <motion.div {...fadeUp} className="text-center mb-10">
+          <span className="text-xs font-black uppercase tracking-[0.26em] text-[#1B7A96] block mb-2">
+            RESOLVEMOS TUS DUDAS
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-[1.22] pb-1.5">
+            Preguntas frecuentes
           </h2>
-          <p className="text-xl text-slate-400 mb-14 max-w-2xl mx-auto leading-relaxed font-medium">
-            Agua, mostrador y limpieza: la combinación más potente para dominar tu mercado. Inicia hoy con el respaldo tecnológico de Darmax.
-          </p>
-          <div className="flex flex-wrap justify-center gap-8">
-            <Link
-              to="/configurar-paquete/Megalodon"
-              className="px-14 py-7 bg-gradient-to-r from-[#2f7384] to-[#245f73] text-white font-black rounded-2xl shadow-2xl transition-all transform hover:scale-110 uppercase tracking-widest text-sm"
-            >
-              Configurar mi Megalodón
-            </Link>
-            <Link
-              to="/contacto"
-              className="px-14 py-7 bg-white text-slate-900 font-black rounded-2xl hover:bg-slate-100 transition-all uppercase tracking-widest text-sm"
-            >
-              Hablar con Ventas
-            </Link>
-          </div>
-          <button 
-            onClick={() => navigate(-1)}
-            className="mt-20 text-slate-500 hover:text-white transition-colors flex items-center gap-3 mx-auto font-black uppercase tracking-[0.4em] text-[10px]"
-          >
-            <ChevronDownIcon className="h-4 w-4 rotate-90" /> Volver atrás
-          </button>
+        </motion.div>
+
+        <div className="space-y-3">
+          {FAQS.map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={faq.q}
+                className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left"
+                >
+                  <span className="text-sm sm:text-base font-black text-slate-900">{faq.q}</span>
+                  <ChevronDown
+                    className={`w-5 h-5 text-[#0B3B5B] shrink-0 transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="overflow-hidden"
+                    >
+                      <p className="px-6 pb-5 text-sm text-slate-600 leading-relaxed">{faq.a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
+      </section>
+
+      {/* ================================================================
+          11. CTA FINAL + FORMULARIO WHATSAPP
+         ================================================================ */}
+      <section className="pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <motion.div
+          {...fadeUp}
+          className="rounded-[2.25rem] bg-gradient-to-br from-[#07263D] via-[#0B3B5B] to-[#1B7A96] p-7 sm:p-10 lg:p-12 text-white grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center shadow-xl shadow-[#0B3B5B]/20"
+        >
+          <div className="lg:col-span-6 space-y-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider text-cyan-100">
+              <MessageCircle className="w-3.5 h-3.5" />
+              Asesoría directa por WhatsApp
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black leading-[1.18] pb-1">
+              Abre tu estación Megalodón y domina tu zona
+            </h2>
+            <p className="text-sm sm:text-base text-cyan-100 leading-relaxed">
+              Compártenos tus datos y un especialista Darmax te enviará la ficha técnica, planos de
+              instalación y proyección financiera adaptada a tu ciudad.
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/configurar-paquete/Megalodon"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-[#0B3B5B] hover:bg-cyan-50 font-black text-sm transition-all shadow-md"
+              >
+                <span>Abrir configurador Megalodón</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-7 text-slate-900 space-y-4 shadow-lg"
+          >
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Nombre completo
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.nombre}
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                placeholder="Tu nombre"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0B3B5B] focus:outline-none text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Teléfono / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={formData.telefono}
+                  onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                  placeholder="10 dígitos"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0B3B5B] focus:outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Ciudad y Estado
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.ciudad}
+                  onChange={(e) => setFormData({ ...formData, ciudad: e.target.value })}
+                  placeholder="Ej. Monterrey, N.L."
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0B3B5B] focus:outline-none text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Versión de interés
+              </label>
+              <select
+                value={formData.modelo}
+                onChange={(e) => setFormData({ ...formData, modelo: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#0B3B5B] focus:outline-none text-sm bg-white"
+              >
+                <option value="Megalodón Touch Max 8 ($164,950)">
+                  Megalodón Touch Max 8 ($164,950 MXN)
+                </option>
+                <option value="Megalodón Touch Pro 8 ($137,900)">
+                  Megalodón Touch Pro 8 ($137,900 MXN)
+                </option>
+                <option value="Megalodón Tradicional Max 8 ($154,950)">
+                  Megalodón Tradicional Max 8 ($154,950 MXN)
+                </option>
+                <option value="Megalodón Tradicional 8 ($127,900)">
+                  Megalodón Tradicional 8 ($127,900 MXN)
+                </option>
+              </select>
+            </div>
+            <button
+              type="submit"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#0B3B5B] to-[#1B7A96] hover:from-[#082C45] hover:to-[#15637A] text-white font-black text-sm shadow-md transition-all"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Solicitar cotización por WhatsApp</span>
+            </button>
+          </form>
+        </motion.div>
       </section>
     </div>
   );
