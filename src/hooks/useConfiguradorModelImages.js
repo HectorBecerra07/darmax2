@@ -6,15 +6,26 @@ import {
 import { optimizeCloudinaryUrl } from "../utils/cloudinary";
 
 const FALLBACK_IMAGES = {
-  atlantisTouch: "/img/atlantis/atlantis-touch.webp",
+  atlantisTouch: "/img/vendings/vending_touch.webp",
   atlantisTouchMax: "/img/vendings/vending_touch_max.webp",
-  atlantisTradicional: "/img/atlantis/atlantis-tradicional.webp",
+  atlantisTradicional: "/img/vendings/vending_tradicional.webp",
   atlantisTradicionalMax: "/img/vendings/vending_tradicional max.webp",
   mostradorTradicional: "/img/fachadas/fachada-mostrador.webp",
   mostradorOsmosis: "/img/fachadas/fachada-mostrador.webp",
   clean5: "/img/fachadas/fachada-limpieza.webp",
   clean8: "/img/fachadas/fachada-limpieza.webp",
 };
+
+function normalizeImageUrl(url, width = 700) {
+  if (typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return optimizeCloudinaryUrl(trimmed, width);
+  }
+  const normalized = trimmed.replace(/\\/g, "/");
+  return normalized.startsWith("/") ? normalized : `/${normalized}`;
+}
 
 function normalizeText(str = "") {
   return String(str)
@@ -24,21 +35,29 @@ function normalizeText(str = "") {
 }
 
 /**
- * Extrae la imagen principal de un modelo con la misma prioridad que WizardGeneral y Step1SelectModel:
- * 1) isSecondary  2) context === "CAROUSEL"  3) primera imagen con url.
+ * Extrae la imagen de presentación de un modelo con la misma prioridad que WizardGeneral y Step1SelectModel:
+ * 1) isSecondary / context === "SECONDARY"  2) context === "CAROUSEL"  3) primera imagen (si no es presentación estricta).
+ * Cuando `presentationOnly` es true (vendings de agua), ignora fotos de tinacos (TINACO/MODEL_BASE).
  */
-function pickModelImage(model, width = 700) {
+function pickModelImage(model, width = 700, { presentationOnly = false } = {}) {
   if (!model || !Array.isArray(model.images) || model.images.length === 0) {
     return null;
   }
-  const secondary = model.images.find((img) => img?.isSecondary && img?.url);
-  if (secondary) return optimizeCloudinaryUrl(secondary.url, width);
+
+  const secondary = model.images.find(
+    (img) => (img?.isSecondary || img?.context === "SECONDARY") && img?.url
+  );
+  if (secondary) return normalizeImageUrl(secondary.url, width);
 
   const carousel = model.images.find((img) => img?.context === "CAROUSEL" && img?.url);
-  if (carousel) return optimizeCloudinaryUrl(carousel.url, width);
+  if (carousel) return normalizeImageUrl(carousel.url, width);
+
+  if (presentationOnly) {
+    return null;
+  }
 
   const first = model.images.find((img) => img?.url);
-  if (first) return optimizeCloudinaryUrl(first.url, width);
+  if (first) return normalizeImageUrl(first.url, width);
 
   return null;
 }
@@ -72,16 +91,21 @@ function resolveImagesFromModels(allModels) {
     return m?.vendingType === "TRADICIONAL" || (!isTouchModel(m) && raw.includes("tradicional"));
   };
 
+  const hasPresentationImage = (m) =>
+    Boolean(pickModelImage(m, 700, { presentationOnly: true }));
+
   const atlantisTouchMaxModel =
-    waterVending.find((m) => isTouchModel(m) && isMaxModel(m)) ||
-    waterVending.find((m) => isTouchModel(m));
+    waterVending.find((m) => isTouchModel(m) && isMaxModel(m) && hasPresentationImage(m)) ||
+    waterVending.find((m) => isTouchModel(m) && hasPresentationImage(m));
   const atlantisTouchModel =
-    waterVending.find((m) => isTouchModel(m) && !isMaxModel(m)) || atlantisTouchMaxModel;
+    waterVending.find((m) => isTouchModel(m) && !isMaxModel(m) && hasPresentationImage(m)) ||
+    atlantisTouchMaxModel;
   const atlantisTradMaxModel =
-    waterVending.find((m) => isTradModel(m) && isMaxModel(m)) ||
-    waterVending.find((m) => isTradModel(m));
+    waterVending.find((m) => isTradModel(m) && isMaxModel(m) && hasPresentationImage(m)) ||
+    waterVending.find((m) => isTradModel(m) && hasPresentationImage(m));
   const atlantisTradModel =
-    waterVending.find((m) => isTradModel(m) && !isMaxModel(m)) || atlantisTradMaxModel;
+    waterVending.find((m) => isTradModel(m) && !isMaxModel(m) && hasPresentationImage(m)) ||
+    atlantisTradMaxModel;
 
   const mostradorModels = models.filter((m) => {
     const raw = normalizeText(`${m?.slug || ""} ${m?.name || ""}`);
@@ -122,14 +146,17 @@ function resolveImagesFromModels(allModels) {
     cleanModels.find((m) => normalizeText(`${m?.slug || ""} ${m?.name || ""}`).includes("5")) ||
     cleanModels[0];
 
-  const atlantisTouchImg = pickModelImage(atlantisTouchModel) || FALLBACK_IMAGES.atlantisTouch;
+  const atlantisTouchImg =
+    pickModelImage(atlantisTouchModel, 700, { presentationOnly: true }) ||
+    FALLBACK_IMAGES.atlantisTouch;
   const atlantisTouchMaxImg =
-    pickModelImage(atlantisTouchMaxModel) || atlantisTouchImg || FALLBACK_IMAGES.atlantisTouchMax;
+    pickModelImage(atlantisTouchMaxModel, 700, { presentationOnly: true }) ||
+    FALLBACK_IMAGES.atlantisTouchMax;
   const atlantisTradImg =
-    pickModelImage(atlantisTradModel) || FALLBACK_IMAGES.atlantisTradicional;
+    pickModelImage(atlantisTradModel, 700, { presentationOnly: true }) ||
+    FALLBACK_IMAGES.atlantisTradicional;
   const atlantisTradMaxImg =
-    pickModelImage(atlantisTradMaxModel) ||
-    atlantisTradImg ||
+    pickModelImage(atlantisTradMaxModel, 700, { presentationOnly: true }) ||
     FALLBACK_IMAGES.atlantisTradicionalMax;
 
   const mostradorTradImg =

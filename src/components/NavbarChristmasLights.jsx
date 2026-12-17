@@ -1,12 +1,22 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
-// Paleta clásica navideña Darmax: rojo, dorado cálido, verde esmeralda y azul hielo
-const LIGHT_PALETTE = Object.freeze([
-  { core: "#fef2f2", mid: "#f87171", bulb: "#dc2626", glow: "#ef4444" },
-  { core: "#fffbeb", mid: "#fcd34d", bulb: "#f59e0b", glow: "#fbbf24" },
-  { core: "#ecfdf5", mid: "#34d399", bulb: "#059669", glow: "#10b981" },
-  { core: "#f0f9ff", mid: "#38bdf8", bulb: "#0284c7", glow: "#38bdf8" },
-]);
+// Paletas de temporada para la serie de luces del Navbar
+const LIGHT_PALETTES = Object.freeze({
+  // Clásica navideña Darmax: rojo, dorado cálido, verde esmeralda y azul hielo
+  christmas: Object.freeze([
+    { core: "#fef2f2", mid: "#f87171", bulb: "#dc2626", glow: "#ef4444" },
+    { core: "#fffbeb", mid: "#fcd34d", bulb: "#f59e0b", glow: "#fbbf24" },
+    { core: "#ecfdf5", mid: "#34d399", bulb: "#059669", glow: "#10b981" },
+    { core: "#f0f9ff", mid: "#38bdf8", bulb: "#0284c7", glow: "#38bdf8" },
+  ]),
+  // Gala de Año Nuevo: dorado champán, blanco cálido y azul hielo Darmax
+  newyear: Object.freeze([
+    { core: "#fffdf0", mid: "#fde68a", bulb: "#d97706", glow: "#fbbf24" },
+    { core: "#ffffff", mid: "#fef3c7", bulb: "#f59e0b", glow: "#fde68a" },
+    { core: "#f0f9ff", mid: "#7dd3fc", bulb: "#0284c7", glow: "#38bdf8" },
+    { core: "#fffbeb", mid: "#fcd34d", bulb: "#b45309", glow: "#f59e0b" },
+  ]),
+});
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -14,7 +24,9 @@ export default function NavbarChristmasLights({
   isDark = false,
   interactive = true,
   compact = false,
+  variant = "christmas",
 }) {
+  const palette = LIGHT_PALETTES[variant] || LIGHT_PALETTES.christmas;
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const containerRef = useRef(null);
@@ -78,14 +90,14 @@ export default function NavbarChristmasLights({
       items.push({
         x: midX,
         y: 0.5 + sag,
-        colorIdx: i % LIGHT_PALETTE.length,
+        colorIdx: i % palette.length,
         duration: `${duration.toFixed(2)}s`,
         delay: `${delay}s`,
       });
     }
 
     return { cordPath: path, bulbs: items };
-  }, [width, spacing, sag]);
+  }, [width, spacing, sag, palette.length]);
 
   // Sincronizar estado físico del péndulo cuando cambia la cantidad de focos
   useEffect(() => {
@@ -220,7 +232,7 @@ export default function NavbarChristmasLights({
         className="block w-full h-full overflow-visible"
       >
         <defs>
-          {LIGHT_PALETTE.map((c, idx) => (
+          {palette.map((c, idx) => (
             <React.Fragment key={idx}>
               <radialGradient id={`darmax-bulb-${uid}-${idx}`} cx="38%" cy="32%" r="68%">
                 <stop offset="0%" stopColor={c.core} />

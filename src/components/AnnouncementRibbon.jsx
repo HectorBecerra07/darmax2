@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRightIcon,
@@ -10,6 +11,35 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useSettings } from "../context/SettingsContext";
+import { FEATURE_FLAGS } from "../config/featureFlags";
+
+function getNewYearCountdownState() {
+  const now = new Date();
+  const isDecember = now.getMonth() === 11;
+  const targetYear = isDecember ? now.getFullYear() + 1 : now.getFullYear();
+
+  if (!isDecember) {
+    return { isCountdown: false, targetYear, label: "" };
+  }
+
+  const targetDate = new Date(targetYear, 0, 1, 0, 0, 0);
+  const diffMs = Math.max(0, targetDate.getTime() - now.getTime());
+  if (diffMs <= 0) {
+    return { isCountdown: false, targetYear, label: "" };
+  }
+
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+
+  const label =
+    days > 0
+      ? `${days}d ${hours}h ${minutes}m`
+      : `${hours}h ${minutes}m`;
+
+  return { isCountdown: true, targetYear, label };
+}
 
 /**
  * Cinta superior de anuncio tipo noticia para el próximo lanzamiento e-commerce de Darmax
@@ -18,6 +48,34 @@ import { useSettings } from "../context/SettingsContext";
 export default function AnnouncementRibbon({ isVisible, onClose }) {
   const { brandingMode } = useSettings();
   const isClean = brandingMode === "clean";
+  const isNewYear = FEATURE_FLAGS.NEW_YEAR_ENABLED;
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [newYearTime, setNewYearTime] = useState(() =>
+    isNewYear ? getNewYearCountdownState() : { isCountdown: false, targetYear: new Date().getFullYear(), label: "" }
+  );
+
+  useEffect(() => {
+    if (!isNewYear) return undefined;
+    setNewYearTime(getNewYearCountdownState());
+    const interval = window.setInterval(() => {
+      setNewYearTime(getNewYearCountdownState());
+    }, 30000);
+    return () => window.clearInterval(interval);
+  }, [isNewYear]);
+
+  const handleGoToCatalog = () => {
+    if (location.pathname === "/") {
+      const targetEl = document.getElementById("catalogo");
+      if (targetEl) {
+        const y = targetEl.getBoundingClientRect().top + window.pageYOffset - 80;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+        return;
+      }
+    }
+    navigate("/#catalogo");
+  };
 
   const [modalMode, setModalMode] = useState(null); // "register" | "confirmClose" | null
   const [email, setEmail] = useState("");
@@ -27,19 +85,29 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
   const [registeredEmail, setRegisteredEmail] = useState("");
   const isModalOpen = modalMode !== null;
 
-  const bgGradient = isClean
-    ? "from-slate-950 via-[#1c3810] to-slate-950"
-    : "from-slate-950 via-[#0f3d56] to-slate-950";
+  const bgGradient = isNewYear
+    ? "from-[#07182e] via-[#13294b] to-[#07182e]"
+    : isClean
+      ? "from-slate-950 via-[#1c3810] to-slate-950"
+      : "from-slate-950 via-[#0f3d56] to-slate-950";
 
-  const badgeClasses = isClean
-    ? "bg-[#53c406]/20 border-[#90e119]/40 text-[#90e119]"
-    : "bg-[#24d4da]/15 border-[#24d4da]/40 text-[#5eead4]";
+  const badgeClasses = isNewYear
+    ? "bg-amber-400/15 border-amber-300/40 text-amber-200"
+    : isClean
+      ? "bg-[#53c406]/20 border-[#90e119]/40 text-[#90e119]"
+      : "bg-[#24d4da]/15 border-[#24d4da]/40 text-[#5eead4]";
 
-  const dotColor = isClean ? "bg-[#90e119]" : "bg-[#24d4da]";
+  const dotColor = isNewYear
+    ? "bg-amber-300"
+    : isClean
+      ? "bg-[#90e119]"
+      : "bg-[#24d4da]";
 
-  const ctaClasses = isClean
-    ? "bg-[#53c406]/20 hover:bg-[#53c406]/35 border-[#90e119]/40 text-[#d9f99d]"
-    : "bg-[#1DB3BA]/20 hover:bg-[#1DB3BA]/35 border-[#24d4da]/40 text-[#a5f3fc]";
+  const ctaClasses = isNewYear
+    ? "bg-amber-400/20 hover:bg-amber-400/35 border-amber-300/45 text-amber-100"
+    : isClean
+      ? "bg-[#53c406]/20 hover:bg-[#53c406]/35 border-[#90e119]/40 text-[#d9f99d]"
+      : "bg-[#1DB3BA]/20 hover:bg-[#1DB3BA]/35 border-[#24d4da]/40 text-[#a5f3fc]";
 
   const modalButtonGradient = isClean
     ? "bg-gradient-to-r from-[#53c406] to-[#84cc16] hover:brightness-105 shadow-[#53c406]/25"
@@ -73,7 +141,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
   };
 
   const handleRequestCloseRibbon = () => {
-    if (registeredEmail) {
+    if (isNewYear || registeredEmail) {
       onClose?.();
       return;
     }
@@ -305,6 +373,27 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
         )
       : null;
 
+  const ribbonBadgeLabel = isNewYear
+    ? newYearTime.isCountdown
+      ? `Rumbo a ${newYearTime.targetYear}`
+      : `Año Nuevo ${newYearTime.targetYear}`
+    : "Próximamente";
+
+  const ribbonDesktopLongText = isNewYear
+    ? newYearTime.isCountdown
+      ? `Faltan ${newYearTime.label} para ${newYearTime.targetYear} — Aparta tu purificadora e inicia el año con negocio propio`
+      : `Propósito ${newYearTime.targetYear}: arranca tu purificadora o vending de agua 24/7 con Darmax`
+    : "Nueva Tienda Online Darmax — Muy pronto filtros, refacciones e insumos directo a tu negocio";
+
+  const ribbonDesktopShortText = isNewYear
+    ? newYearTime.isCountdown
+      ? `Faltan ${newYearTime.label} para ${newYearTime.targetYear} — Inicia el año con tu purificadora`
+      : `Propósito ${newYearTime.targetYear}: inicia tu purificadora 24/7 con Darmax`
+    : "Nueva Tienda Online Darmax — Insumos y refacciones muy pronto";
+
+  const ribbonCtaLabel = isNewYear ? "Ver paquetes" : "Avísame";
+  const handleRibbonCtaClick = isNewYear ? handleGoToCatalog : openModal;
+
   return (
     <>
       <AnimatePresence>
@@ -314,7 +403,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -36, opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            aria-label="Aviso de próximo lanzamiento"
+            aria-label={isNewYear ? `Campaña de Año Nuevo ${newYearTime.targetYear}` : "Aviso de próximo lanzamiento"}
             className={`fixed top-0 left-0 right-0 z-50 h-9 bg-gradient-to-r ${bgGradient} text-white border-b border-white/10 font-montserrat not-italic overflow-hidden`}
           >
             {/* Destello sutil continuo */}
@@ -357,10 +446,10 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                             <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${dotColor}`} />
                             <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${dotColor}`} />
                           </span>
-                          Próximamente
+                          {ribbonBadgeLabel}
                         </span>
                         <span className="text-[11px] font-medium text-slate-100">
-                          Nueva Tienda Online Darmax — Muy pronto filtros, refacciones e insumos directo a tu negocio
+                          {ribbonDesktopLongText}
                         </span>
                       </div>
                     ))}
@@ -369,10 +458,10 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
 
                 <button
                   type="button"
-                  onClick={openModal}
-                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold tracking-wide transition-colors shrink-0 ${ctaClasses}`}
+                  onClick={handleRibbonCtaClick}
+                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold tracking-wide transition-colors shrink-0 cursor-pointer ${ctaClasses}`}
                 >
-                  <span>Avísame</span>
+                  <span>{ribbonCtaLabel}</span>
                   <ArrowRightIcon className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
                 </button>
               </div>
@@ -386,24 +475,24 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
                     <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${dotColor}`} />
                     <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${dotColor}`} />
                   </span>
-                  Próximamente
+                  {ribbonBadgeLabel}
                 </span>
 
                 <p className="text-xs font-medium text-slate-100 truncate">
                   <span className="hidden md:inline">
-                    Nueva Tienda Online Darmax — Muy pronto filtros, refacciones e insumos directo a tu negocio
+                    {ribbonDesktopLongText}
                   </span>
                   <span className="inline md:hidden">
-                    Nueva Tienda Online Darmax — Insumos y refacciones muy pronto
+                    {ribbonDesktopShortText}
                   </span>
                 </p>
 
                 <button
                   type="button"
-                  onClick={openModal}
-                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold tracking-wide transition-colors shrink-0 ${ctaClasses}`}
+                  onClick={handleRibbonCtaClick}
+                  className={`group inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold tracking-wide transition-colors shrink-0 cursor-pointer ${ctaClasses}`}
                 >
-                  <span>Avísame</span>
+                  <span>{ribbonCtaLabel}</span>
                   <ArrowRightIcon className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
                 </button>
               </div>
@@ -411,7 +500,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
               <button
                 type="button"
                 onClick={handleRequestCloseRibbon}
-                aria-label="Cerrar aviso de próximo lanzamiento"
+                aria-label={isNewYear ? "Cerrar aviso de Año Nuevo" : "Cerrar aviso de próximo lanzamiento"}
                 title="Cerrar aviso"
                 className="w-6 h-6 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 border border-white/35 hover:border-white/60 text-white transition-all shadow-sm shrink-0 cursor-pointer"
               >
@@ -422,7 +511,7 @@ export default function AnnouncementRibbon({ isVisible, onClose }) {
         )}
       </AnimatePresence>
 
-      {modalPortal}
+      {!isNewYear && modalPortal}
     </>
   );
 }

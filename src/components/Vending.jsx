@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { DoorClosed, DoorOpen, Droplets, Lightbulb, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, PanelBottom, AudioLines } from "lucide-react";
+import { FEATURE_FLAGS } from "../config/featureFlags";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 const VENDING_VOICE_CLIPS = Object.freeze([
-  "/audio/vending-bienvenida.mp3",
+  FEATURE_FLAGS.NEW_YEAR_ENABLED
+    ? "/audio/vending-bienvenida-anio-nuevo.mp3"
+    : "/audio/vending-bienvenida.mp3",
   "/audio/vending-inserta-monedas.mp3",
 ]);
 

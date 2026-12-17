@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import SEO from "../components/SEO";
+import { useConfiguradorModelImages } from "../hooks/useConfiguradorModelImages";
 import {
   ArrowRight,
   Award,
@@ -58,7 +59,7 @@ const MODELOS = [
     badge: "Interfaz digital",
     theme: "teal",
     price: "$64,950",
-    image: "/img/atlantis/atlantis-touch.webp",
+    imageKey: "atlantisTouchMax",
     features: [
       {
         icon: Monitor,
@@ -89,7 +90,7 @@ const MODELOS = [
     badge: "Control por botones",
     theme: "amber",
     price: "$54,950",
-    image: "/img/atlantis/atlantis-tradicional.webp",
+    imageKey: "atlantisTradicionalMax",
     features: [
       {
         icon: Gauge,
@@ -356,6 +357,7 @@ const PAQUETES_OPCIONES = [
 
 export default function VendingInfo() {
   const { pathname } = useLocation();
+  const modelImages = useConfiguradorModelImages();
   const [openFaq, setOpenFaq] = useState(0);
   const [nombre, setNombre] = useState("");
   const [paquete, setPaquete] = useState(PAQUETES_OPCIONES[0]);
@@ -688,7 +690,7 @@ export default function VendingInfo() {
                   <div className="p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-7 items-center flex-1">
                     <div className="sm:col-span-5 flex items-center justify-center bg-[#F8FBFD] rounded-2xl p-4 border border-slate-100">
                       <img
-                        src={modelo.image}
+                        src={modelImages[modelo.imageKey]}
                         alt={`${modelo.eyebrow} ${modelo.title}`}
                         loading="lazy"
                         decoding="async"
@@ -898,7 +900,7 @@ export default function VendingInfo() {
                   01 / Premium
                 </span>
                 <img
-                  src="/img/atlantis/atlantis-touch.webp"
+                  src={modelImages.atlantisTouchMax}
                   alt="Gama Premium Atlantis Touch"
                   loading="lazy"
                   decoding="async"
@@ -938,7 +940,7 @@ export default function VendingInfo() {
                   02 / Base
                 </span>
                 <img
-                  src="/img/atlantis/atlantis-tradicional.webp"
+                  src={modelImages.atlantisTradicionalMax}
                   alt="Gama Base Atlantis Tradicional"
                   loading="lazy"
                   decoding="async"

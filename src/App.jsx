@@ -97,6 +97,7 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const FAQ = lazy(() => import("./pages/FAQ/FAQ"));
 const ChristmasSnow = lazy(() => import("./components/ChristmasSnow"));
+const NewYearCelebration = lazy(() => import("./components/NewYearCelebration"));
 
 function AppContent() {
   const location = useLocation();
@@ -116,6 +117,8 @@ function AppContent() {
 
   const showChristmasSnow =
     FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !isAdminRoute;
+  const showNewYearCelebration =
+    FEATURE_FLAGS.NEW_YEAR_ENABLED && !isAdminRoute;
 
   // Activar clase de temporada invernal antes del primer pintado (respetando VITE_ENABLE_CHRISTMAS_SNOW y excluyendo /admin)
   useLayoutEffect(() => {
@@ -168,6 +171,11 @@ function AppContent() {
       {showChristmasSnow && (
         <Suspense fallback={null}>
           <ChristmasSnow />
+        </Suspense>
+      )}
+      {showNewYearCelebration && (
+        <Suspense fallback={null}>
+          <NewYearCelebration hideGreeting={hideChatWidgets} />
         </Suspense>
       )}
       <AnimatePresence>

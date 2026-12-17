@@ -298,6 +298,11 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
 
   const isCleanActive = isHome && !isScrolled && globalMode === "clean";
   const currentLogoSrc = isCleanActive ? BRAND_LOGOS.clean : normalLogoSrc;
+  const seasonalLightsVariant = FEATURE_FLAGS.NEW_YEAR_ENABLED
+    ? "newyear"
+    : FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED
+      ? "christmas"
+      : null;
   const christmasLogoShadowClass =
     FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !isDarkTheme
       ? "[filter:drop-shadow(0_1px_2px_rgba(10,35,65,0.42))_drop-shadow(0_0_1px_rgba(10,35,65,0.28))]"
@@ -426,8 +431,8 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
             </button>
           </div>
         </div>
-        {FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && (
-          <NavbarChristmasLights isDark={isDarkTheme} />
+        {seasonalLightsVariant && (
+          <NavbarChristmasLights isDark={isDarkTheme} variant={seasonalLightsVariant} />
         )}
       </nav>
 
@@ -448,8 +453,8 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
           >
             <XMarkIcon className="w-8 h-8" />
           </button>
-          {FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && navOpen && (
-            <NavbarChristmasLights isDark compact interactive={false} />
+          {seasonalLightsVariant && navOpen && (
+            <NavbarChristmasLights isDark compact interactive={false} variant={seasonalLightsVariant} />
           )}
         </div>
         <nav className="flex flex-col p-8 space-y-2">
