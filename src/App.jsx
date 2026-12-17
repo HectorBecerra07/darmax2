@@ -2,7 +2,7 @@
 import { HelmetProvider } from "react-helmet-async";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
-import React, { useEffect, lazy, Suspense } from "react";
+import React, { useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import { FEATURE_FLAGS } from "./config/featureFlags";
 
 // Layout general con Navbar y Footer
@@ -116,6 +116,14 @@ function AppContent() {
 
   const showChristmasSnow =
     FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !isAdminRoute;
+
+  // Activar clase de temporada invernal antes del primer pintado (respetando VITE_ENABLE_CHRISTMAS_SNOW y excluyendo /admin)
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("winter-season", showChristmasSnow);
+    return () => {
+      document.documentElement.classList.remove("winter-season");
+    };
+  }, [showChristmasSnow]);
 
   // Prevenir selección y copia de texto en todo el sitio público (conservando inputs y /admin)
   useEffect(() => {

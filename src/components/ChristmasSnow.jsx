@@ -480,7 +480,7 @@ function renderHeadingSnow(target) {
 
   // Pasada 1: Sombra de contacto nítida justo donde apoya la nieve sobre la letra
   ctx.save();
-  ctx.fillStyle = "rgba(4, 24, 48, 0.24)";
+  ctx.fillStyle = "rgba(4, 24, 48, 0.34)";
   ctx.beginPath();
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -516,9 +516,13 @@ function renderHeadingSnow(target) {
   ctx.fill();
   ctx.restore();
 
-  // Pasada 3: Cuerpo principal blanco puro esponjoso (#FFFFFF)
+  // Pasada 3: Cuerpo principal blanco puro esponjoso (#FFFFFF) con contorno suave para resaltar sobre fondos claros
   ctx.save();
   ctx.fillStyle = "#FFFFFF";
+  ctx.shadowColor = "rgba(10, 42, 74, 0.34)";
+  ctx.shadowBlur = 2.4;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0.6;
   ctx.beginPath();
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -537,6 +541,10 @@ function renderHeadingSnow(target) {
   // Pasada 4: Crestas mullidas orgánicas en zonas con mayor acumulación
   ctx.save();
   ctx.fillStyle = "#FFFFFF";
+  ctx.shadowColor = "rgba(10, 42, 74, 0.22)";
+  ctx.shadowBlur = 1.6;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0.4;
   ctx.beginPath();
   for (let i = 0; i < pts.length; i += 2) {
     const p = pts[i];
@@ -558,14 +566,6 @@ export default function ChristmasSnow() {
   const overlayRef = useRef(null);
   const engineRef = useRef(null);
   const { pathname } = useLocation();
-
-  // Activar clase global de temporada invernal (tono hielo suave en secciones blancas)
-  useEffect(() => {
-    document.documentElement.classList.add("winter-season");
-    return () => {
-      document.documentElement.classList.remove("winter-season");
-    };
-  }, []);
 
   useEffect(() => {
     if (
