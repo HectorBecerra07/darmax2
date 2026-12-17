@@ -12,6 +12,7 @@ import { useUser } from "../context/UserContext";
 import { useSettings } from "../context/SettingsContext";
 import CarritoLateral from "./CarritoLateral";
 import ShatterLogo from "./ShatterLogo";
+import NavbarChristmasLights from "./NavbarChristmasLights";
 import { BRAND_LOGOS, FEATURE_FLAGS } from "../config/featureFlags";
 
 /* --- Temas Dinámicos por Ruta --- */
@@ -417,11 +418,14 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
             </button>
           </div>
         </div>
+        {FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && (
+          <NavbarChristmasLights isDark={isDarkTheme} />
+        )}
       </nav>
 
       {/* Menú Lateral Móvil */}
       <div className={`fixed top-0 right-0 h-full w-full max-w-xs bg-slate-950/95 backdrop-blur-2xl z-[60] transform transition-transform duration-700 ease-in-out shadow-2xl border-l border-white/5 font-montserrat not-italic ${navOpen ? "translate-x-0" : "translate-x-full"}`}>
-        <div className="flex justify-between items-center px-8 h-20 border-b border-white/5">
+        <div className="relative flex justify-between items-center px-8 h-20 border-b border-white/5">
           <img 
             src={BRAND_LOGOS.white} 
             alt="Logo Darmax" 
@@ -436,6 +440,9 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
           >
             <XMarkIcon className="w-8 h-8" />
           </button>
+          {FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && navOpen && (
+            <NavbarChristmasLights isDark compact interactive={false} />
+          )}
         </div>
         <nav className="flex flex-col p-8 space-y-2">
           {navLinks.map((link) => {

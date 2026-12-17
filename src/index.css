@@ -278,6 +278,48 @@ html.winter-season .section-fade-to-white {
   );
 }
 
+/* Serie de luces navideñas en Navbar (parpadeo suave GPU-friendly) */
+@keyframes darmax-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes darmax-bulb-glow-pulse {
+  0%, 100% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(0.76);
+  }
+}
+
+.darmax-bulb-body {
+  animation-name: darmax-bulb-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.darmax-bulb-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: darmax-bulb-glow-pulse;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .darmax-bulb-body,
+  .darmax-bulb-glow {
+    animation: none !important;
+  }
+}
+
 /* ----------- Protección global contra selección y copia de texto (rutas públicas) ----------- */
 body.no-text-select {
   user-select: none;
