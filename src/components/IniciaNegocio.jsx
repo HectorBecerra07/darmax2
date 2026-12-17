@@ -1484,8 +1484,8 @@ const IniciaNegocio = () => {
         </div>
 
         {/* Difuminado inferior suave hacia la siguiente sección */}
-        <div 
-          className="absolute -bottom-px inset-x-0 h-14 sm:h-20 bg-gradient-to-b from-transparent via-white/70 to-white pointer-events-none z-10" 
+        <div
+          className="section-fade-to-white absolute -bottom-px inset-x-0 h-24 sm:h-32 md:h-40 pointer-events-none z-[5]"
           aria-hidden="true"
         />
       </motion.section>

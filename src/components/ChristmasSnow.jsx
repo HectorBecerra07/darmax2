@@ -26,24 +26,24 @@ function createSnowParticleSprite(radius, blurSoftness, icyTint) {
 
   ctx.save();
   ctx.shadowColor = icyTint
-    ? "rgba(11, 90, 130, 0.22)"
-    : "rgba(4, 24, 48, 0.24)";
-  ctx.shadowBlur = 2.2;
-  ctx.shadowOffsetY = 0.7;
+    ? "rgba(11, 90, 130, 0.28)"
+    : "rgba(4, 24, 48, 0.30)";
+  ctx.shadowBlur = 2.6;
+  ctx.shadowOffsetY = 0.8;
 
   const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius + blurSoftness);
   if (icyTint) {
     // Destello invernal azul hielo translúcido que destaca sobre fondos blancos
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-    grad.addColorStop(0.42, "rgba(175, 232, 248, 0.92)");
-    grad.addColorStop(0.76, "rgba(92, 198, 230, 0.55)");
-    grad.addColorStop(1, "rgba(92, 198, 230, 0)");
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.45, "rgba(162, 226, 248, 0.94)");
+    grad.addColorStop(0.78, "rgba(82, 192, 228, 0.62)");
+    grad.addColorStop(1, "rgba(82, 192, 228, 0)");
   } else {
     // Copo blanco con ligero sombreado frío para contraste real sobre #FFFFFF
     grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-    grad.addColorStop(0.56, "rgba(238, 249, 254, 0.95)");
-    grad.addColorStop(0.84, "rgba(186, 226, 244, 0.46)");
-    grad.addColorStop(1, "rgba(186, 226, 244, 0)");
+    grad.addColorStop(0.58, "rgba(234, 247, 254, 0.96)");
+    grad.addColorStop(0.85, "rgba(168, 218, 240, 0.54)");
+    grad.addColorStop(1, "rgba(168, 218, 240, 0)");
   }
 
   ctx.fillStyle = grad;
@@ -60,7 +60,7 @@ function createSnowParticleSprite(radius, blurSoftness, icyTint) {
  * brillo invernal visible incluso sobre fondos blancos puros.
  */
 function createIceGlintSprite(radius) {
-  const pad = 4;
+  const pad = 5;
   const size = Math.ceil((radius + pad) * 2);
   const off = document.createElement("canvas");
   off.width = size;
@@ -73,12 +73,15 @@ function createIceGlintSprite(radius) {
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = "rgba(122, 210, 236, 0.85)";
+  ctx.strokeStyle = "rgba(92, 192, 226, 0.92)";
   ctx.fillStyle = "#FFFFFF";
-  ctx.lineWidth = Math.max(1, radius * 0.22);
+  ctx.lineWidth = Math.max(1.1, radius * 0.2);
   ctx.lineCap = "round";
-  ctx.shadowColor = "rgba(11, 86, 126, 0.22)";
-  ctx.shadowBlur = 2;
+  ctx.shadowColor = "rgba(8, 72, 112, 0.28)";
+  ctx.shadowBlur = 2.4;
+
+  const branchPos = -radius * 0.56;
+  const branchLen = radius * 0.3;
 
   for (let i = 0; i < 6; i++) {
     ctx.save();
@@ -86,12 +89,28 @@ function createIceGlintSprite(radius) {
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(0, -radius);
+    ctx.moveTo(0, branchPos);
+    ctx.lineTo(-branchLen * 0.72, branchPos - branchLen * 0.72);
+    ctx.moveTo(0, branchPos);
+    ctx.lineTo(branchLen * 0.72, branchPos - branchLen * 0.72);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.lineWidth = Math.max(0.7, radius * 0.11);
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -radius * 0.82);
     ctx.stroke();
     ctx.restore();
   }
 
   ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1, radius * 0.34), 0, Math.PI * 2);
+  ctx.arc(0, 0, Math.max(1.2, radius * 0.3), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -120,10 +139,25 @@ function hasPendingBlur(filter) {
   return Boolean(match && parseFloat(match[1]) > 0.5);
 }
 
-function isElementSettled(el) {
+function isElementHidden(el) {
+  if (!el || !document.body.contains(el)) return true;
+  if (el.closest("[aria-hidden='true'], [inert], [data-no-snow]")) return true;
   let cur = el;
   let depth = 0;
-  while (cur && cur !== document.body && depth < 6) {
+  while (cur && cur !== document.body && depth < 24) {
+    const st = window.getComputedStyle(cur);
+    if (st.display === "none" || st.visibility === "hidden") return true;
+    cur = cur.parentElement;
+    depth += 1;
+  }
+  return false;
+}
+
+function isElementSettled(el) {
+  if (isElementHidden(el)) return false;
+  let cur = el;
+  let depth = 0;
+  while (cur && cur !== document.body && depth < 24) {
     const st = window.getComputedStyle(cur);
     if (st.display === "none" || st.visibility === "hidden") return false;
     if (parseFloat(st.opacity) < 0.94) return false;
@@ -165,7 +199,7 @@ function getEffectiveOpacity(el) {
   let opacity = 1;
   let cur = el;
   let depth = 0;
-  while (cur && cur !== document.body && depth < 6) {
+  while (cur && cur !== document.body && depth < 24) {
     const o = parseFloat(window.getComputedStyle(cur).opacity);
     if (!Number.isNaN(o)) opacity *= o;
     cur = cur.parentElement;
@@ -566,31 +600,52 @@ export default function ChristmasSnow() {
 
     resizeCanvas();
 
-    // 4 sprites de nieve con contraste glacial inteligente sobre fondos blancos y oscuros
+    // 5 sprites de nieve con distintos tamaños y profundidad (pequeños, medianos, grandes y cristales)
     const sprites = [
-      createSnowParticleSprite(1.2, 0.7, false), // 0: copo fino blanco con sombra fría
-      createSnowParticleSprite(2.0, 1.0, false), // 1: copo medio blanco
-      createSnowParticleSprite(2.1, 1.1, true),  // 2: destello glacial celeste suave
-      createIceGlintSprite(4.2),                 // 3: mini cristal hielo 6 puntas (gira suave)
+      createSnowParticleSprite(1.7, 0.8, false), // 0: copo pequeño lejano
+      createSnowParticleSprite(2.8, 1.2, false), // 1: copo mediano blanco
+      createSnowParticleSprite(3.4, 1.4, true),  // 2: copo mediano-grande glacial celeste
+      createSnowParticleSprite(4.6, 1.8, false), // 3: copo grande suave en primer plano
+      createIceGlintSprite(5.6),                 // 4: cristal hielo de 6 puntas (gira suave)
     ];
 
-    const flakeCount = isMobile ? 52 : 108;
+    const flakeCount = isMobile ? 64 : 132;
     const flakes = Array.from({ length: flakeCount }, (_, idx) => {
+      const slot = idx % 20;
       const kind =
-        idx % 9 === 0 ? 3 : idx % 4 === 0 ? 2 : idx % 2 === 0 ? 1 : 0;
-      const baseVy = kind === 0 ? 30 : kind === 1 ? 44 : kind === 2 ? 48 : 54;
+        slot === 0 || slot === 10
+          ? 4 // ~10% cristales de 6 puntas
+          : slot === 5 || slot === 15
+            ? 3 // ~10% copos grandes de primer plano
+            : slot === 2 || slot === 8 || slot === 14
+              ? 2 // ~15% copos medianos-grandes glaciales
+              : slot % 2 === 1
+                ? 1 // ~30% copos medianos blancos
+                : 0; // ~35% copos pequeños de fondo
+      const baseVy =
+        kind === 0 ? 28 : kind === 1 ? 42 : kind === 2 ? 48 : kind === 3 ? 58 : 52;
+      const baseDrift =
+        kind === 0 ? 7 : kind === 1 ? 12 : kind === 2 ? 15 : kind === 3 ? 20 : 16;
+      const baseOpacity =
+        kind === 0 ? 0.78 : kind === 1 ? 0.92 : kind === 2 ? 0.92 : kind === 3 ? 0.95 : 0.88;
+      const scaleRange =
+        kind === 0
+          ? 0.76 + Math.random() * 0.4
+          : kind === 3
+            ? 0.88 + Math.random() * 0.36
+            : 0.84 + Math.random() * 0.42;
       return {
         x: Math.random() * vw,
         y: Math.random() * vh,
         kind,
         vy: baseVy + Math.random() * 18,
-        driftAmp: (kind === 0 ? 7 : kind === 1 ? 12 : 16) + Math.random() * 6,
-        driftFreq: 0.45 + Math.random() * 0.65,
+        driftAmp: baseDrift + Math.random() * 6,
+        driftFreq: 0.42 + Math.random() * 0.62,
         phase: Math.random() * Math.PI * 2,
         angle: Math.random() * Math.PI * 2,
-        spin: kind === 3 ? (Math.random() - 0.5) * 1.2 : 0,
-        opacity: kind === 0 ? 0.72 : kind === 1 ? 0.88 : kind === 2 ? 0.86 : 0.78,
-        scale: 0.78 + Math.random() * 0.42,
+        spin: kind === 4 ? (Math.random() - 0.5) * 1.15 : 0,
+        opacity: baseOpacity,
+        scale: scaleRange,
       };
     });
 
@@ -621,6 +676,7 @@ export default function ChristmasSnow() {
       for (let i = 0; i < nodes.length; i++) {
         const el = nodes[i];
         if (
+          isElementHidden(el) ||
           el.closest(
             "nav, header, footer, [data-no-snow], .slick-slider, .swiper, [role='dialog']"
           ) ||
@@ -641,20 +697,29 @@ export default function ChristmasSnow() {
           overlay.contains(prev.canvasEl) &&
           prev.textSignature === currentText
         ) {
-          const st = window.getComputedStyle(el);
-          const fz = parseFloat(st.fontSize) || prev.fontSize;
-          const pad = Math.ceil(Math.max(16, fz * 0.34));
-          if (
-            Math.abs(prev.fontSize - fz) < 1.5 &&
-            Math.abs(prev.boxWidth - Math.ceil(rect.width + pad * 2)) < 6
-          ) {
-            prev.docLeft = Math.floor(rect.left - pad) + scrollX;
-            prev.docTop = Math.floor(rect.top - pad) + scrollY;
-            prev.canvasEl.style.left = `${prev.docLeft}px`;
-            prev.canvasEl.style.top = `${prev.docTop}px`;
-            activeCanvases.add(prev.canvasEl);
-            activeTargets.push(prev);
-            continue;
+          const op = getEffectiveOpacity(el);
+          const hiddenByOpacity = !prev.parallaxEl && op < 0.7;
+          const exitingParallax = prev.parallaxEl && op < 0.7 && scrollY < 40;
+          if (!hiddenByOpacity && !exitingParallax) {
+            const st = window.getComputedStyle(el);
+            const fz = parseFloat(st.fontSize) || prev.fontSize;
+            const pad = Math.ceil(Math.max(16, fz * 0.34));
+            if (
+              Math.abs(prev.fontSize - fz) < 1.5 &&
+              Math.abs(prev.boxWidth - Math.ceil(rect.width + pad * 2)) < 6
+            ) {
+              prev.docLeft = Math.floor(rect.left - pad) + scrollX;
+              prev.docTop = Math.floor(rect.top - pad) + scrollY;
+              prev.canvasEl.style.left = `${prev.docLeft}px`;
+              prev.canvasEl.style.top = `${prev.docTop}px`;
+              if (prev.parallaxEl) {
+                prev.visibleOpacity = op;
+                prev.canvasEl.style.opacity = String(op);
+              }
+              activeCanvases.add(prev.canvasEl);
+              activeTargets.push(prev);
+              continue;
+            }
           }
         }
 
@@ -773,20 +838,85 @@ export default function ChristmasSnow() {
       resizeObs.observe(document.body);
     }
 
+    const pruneTargets = () => {
+      if (targets.length === 0) return false;
+      const scrollX = window.scrollX || window.pageXOffset || 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      let removedAny = false;
+
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        const gone = isElementHidden(t.el);
+        let shouldRemove = gone;
+
+        if (!shouldRemove) {
+          const op = getEffectiveOpacity(t.el);
+          if (!t.parallaxEl && op < 0.7) {
+            shouldRemove = true;
+          } else if (t.parallaxEl && op < 0.7 && scrollY < 40) {
+            shouldRemove = true;
+          } else {
+            const r = t.el.getBoundingClientRect();
+            const curDocLeft = Math.floor(r.left - t.pad) + scrollX;
+            if (
+              r.width < 20 ||
+              r.height < 10 ||
+              Math.abs(curDocLeft - t.docLeft) > 8
+            ) {
+              shouldRemove = true;
+            }
+          }
+        }
+
+        if (shouldRemove) {
+          if (t.canvasEl && overlay.contains(t.canvasEl)) {
+            overlay.removeChild(t.canvasEl);
+          }
+          targets.splice(i, 1);
+          removedAny = true;
+        }
+      }
+
+      if (removedAny) {
+        scheduleFollowUp(120);
+        scheduleFollowUp(620);
+        scheduleFollowUp(1100);
+      }
+
+      return removedAny;
+    };
+
     let mutationTimer = null;
     let mutationObs = null;
     const rootNode = document.getElementById("root") || document.body;
     if (typeof MutationObserver !== "undefined" && rootNode) {
       mutationObs = new MutationObserver((mutations) => {
+        let shouldEnqueue = false;
+        let attrChanged = false;
         for (let i = 0; i < mutations.length; i++) {
-          if (mutations[i].addedNodes.length > 0) {
-            window.clearTimeout(mutationTimer);
-            mutationTimer = window.setTimeout(enqueueVisibleHeadings, 280);
-            break;
+          const m = mutations[i];
+          if (m.target === overlay || overlay.contains(m.target)) continue;
+          if (m.type === "attributes") {
+            attrChanged = true;
+            shouldEnqueue = true;
+          } else if (m.addedNodes.length > 0 || m.removedNodes.length > 0) {
+            shouldEnqueue = true;
           }
         }
+        if (attrChanged) {
+          pruneTargets();
+        }
+        if (shouldEnqueue) {
+          window.clearTimeout(mutationTimer);
+          mutationTimer = window.setTimeout(enqueueVisibleHeadings, 280);
+        }
       });
-      mutationObs.observe(rootNode, { childList: true, subtree: true });
+      mutationObs.observe(rootNode, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["aria-hidden", "inert"],
+      });
     }
 
     window.addEventListener("resize", handleResize, { passive: true });
@@ -807,27 +937,9 @@ export default function ChristmasSnow() {
       lastTime = now;
       elapsed += dt;
 
-      if (now - lastPruneTime > 180 && targets.length > 0) {
+      if (now - lastPruneTime > 80 && targets.length > 0) {
         lastPruneTime = now;
-        let removedAny = false;
-        for (let i = targets.length - 1; i >= 0; i--) {
-          const t = targets[i];
-          const gone = !document.body.contains(t.el);
-          const exiting =
-            !gone && t.parallaxEl && getEffectiveOpacity(t.el) < 0.7 && window.scrollY < 40;
-          if (gone || exiting) {
-            if (t.canvasEl && overlay.contains(t.canvasEl)) {
-              overlay.removeChild(t.canvasEl);
-            }
-            targets.splice(i, 1);
-            removedAny = true;
-          }
-        }
-        if (removedAny) {
-          scheduleFollowUp(120);
-          scheduleFollowUp(620);
-          scheduleFollowUp(1100);
-        }
+        pruneTargets();
       }
 
       const scrollX = window.scrollX || window.pageXOffset || 0;
@@ -882,7 +994,7 @@ export default function ChristmasSnow() {
         const prevY = f.y;
         f.y += f.vy * dt;
         f.x +=
-          (globalWind * (0.35 + f.kind * 0.18) +
+          (globalWind * (0.32 + f.kind * 0.14) +
             Math.sin(elapsed * f.driftFreq + f.phase) * f.driftAmp) *
           dt;
         if (f.spin) f.angle += f.spin * dt;
@@ -926,19 +1038,19 @@ export default function ChristmasSnow() {
           }
         }
 
-        if (landed || f.y > vh + 12) {
-          f.y = -10 - Math.random() * 20;
+        if (landed || f.y > vh + 18) {
+          f.y = -16 - Math.random() * 24;
           f.x = Math.random() * vw;
-        } else if (f.x < -12) {
-          f.x = vw + 10;
-        } else if (f.x > vw + 12) {
-          f.x = -10;
+        } else if (f.x < -18) {
+          f.x = vw + 16;
+        } else if (f.x > vw + 18) {
+          f.x = -16;
         }
 
         const sprite = sprites[f.kind];
         const drawSize = sprite.width * f.scale;
         ctx.globalAlpha = f.opacity;
-        if (f.kind === 3) {
+        if (f.spin !== 0) {
           ctx.save();
           ctx.translate(f.x, f.y);
           ctx.rotate(f.angle);
