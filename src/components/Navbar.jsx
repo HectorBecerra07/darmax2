@@ -298,6 +298,10 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
 
   const isCleanActive = isHome && !isScrolled && globalMode === "clean";
   const currentLogoSrc = isCleanActive ? BRAND_LOGOS.clean : normalLogoSrc;
+  const christmasLogoShadowClass =
+    FEATURE_FLAGS.CHRISTMAS_SNOW_ENABLED && !isDarkTheme
+      ? "[filter:drop-shadow(0_1px_2px_rgba(10,35,65,0.42))_drop-shadow(0_0_1px_rgba(10,35,65,0.28))]"
+      : "";
 
   return (
     <>
@@ -319,7 +323,11 @@ export default function NavBar({ topOffsetClass = "top-0" }) {
               className="inline-flex items-center transition-transform duration-300 hover:scale-105 active:scale-95"
               aria-label="Darmax Home"
             >
-              <ShatterLogo currentSrc={currentLogoSrc} alt="Logo Darmax" className="h-10 md:h-11" />
+              <ShatterLogo
+                currentSrc={currentLogoSrc}
+                alt="Logo Darmax"
+                className={`h-10 md:h-11 ${christmasLogoShadowClass}`}
+              />
             </Link>
           </div>
 
