@@ -316,7 +316,7 @@ import {
   UserIcon,
   CubeIcon
 } from "@heroicons/react/24/outline";
-import { Droplet, HandCoins, SprayCan } from "lucide-react";
+import { Droplet, HandCoins, SprayCan, Volume2, VolumeX } from "lucide-react";
 
 const getModelSpecs = (modeloId) => {
   if (modeloId === "Purificadora") {
@@ -689,6 +689,7 @@ const IniciaNegocio = () => {
   const [compareOpen, setCompareOpen] = useState(false);
   const [showVendingSpecs, setShowVendingSpecs] = useState(false);
   const [vendingMode, setVendingMode] = useState(null);
+  const [vendingSoundEnabled, setVendingSoundEnabled] = useState(true);
   const [isVendingZoomed, setIsVendingZoomed] = useState(false);
   const [activeCalloutId, setActiveCalloutId] = useState(null);
   const [modelosData, setModelosData] = useState(() => {
@@ -1465,17 +1466,34 @@ const IniciaNegocio = () => {
                     }}
                     showCallouts={showVendingSpecs}
                     onToggleCallouts={() => setShowVendingSpecs((v) => !v)}
+                    soundEnabled={vendingSoundEnabled}
+                    onSoundEnabledChange={setVendingSoundEnabled}
                     onZoomChange={setIsVendingZoomed}
                     onActiveCalloutChange={setActiveCalloutId}
                   />
                 </div>
 
-                {/* Parte inferior: Texto de interaccion (se oculta durante el zoom focal) */}
+                {/* Parte inferior: Texto de interaccion + boton de sonido en modo controles (se oculta durante el zoom focal) */}
                 {!isVendingZoomed && (
-                  <div className="absolute bottom-2 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300">
-                    <div className="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 uppercase tracking-[0.2em] sm:tracking-[0.3em] whitespace-nowrap font-montserrat not-italic">
+                  <div className="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-2 sm:gap-2.5 pointer-events-none transition-opacity duration-300 max-w-[calc(100%-2rem)]">
+                    <div className="text-[9px] sm:text-[10px] font-semibold text-slate-500 uppercase tracking-[0.16em] sm:tracking-[0.28em] whitespace-nowrap font-montserrat not-italic">
                       Arrastra para rotar e interactuar
                     </div>
+                    {vendingMode === "controles" && (
+                      <button
+                        type="button"
+                        onClick={() => setVendingSoundEnabled((prev) => !prev)}
+                        className={`pointer-events-auto p-1.5 rounded-full border shadow-sm backdrop-blur-md transition-all cursor-pointer shrink-0 ${
+                          vendingSoundEnabled
+                            ? "bg-white/95 border-[#c4eef5] text-[#168387] hover:bg-cyan-50"
+                            : "bg-white/90 border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+                        }`}
+                        aria-label={vendingSoundEnabled ? "Silenciar sonido" : "Activar sonido"}
+                        title={vendingSoundEnabled ? "Sonido activado (Clic para silenciar)" : "Sonido silenciado (Clic para activar)"}
+                      >
+                        {vendingSoundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

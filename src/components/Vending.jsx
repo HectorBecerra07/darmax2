@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { DoorClosed, DoorOpen, Droplets, Lightbulb, Volume2, VolumeX, RotateCcw, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, PanelBottom } from "lucide-react";
+import { DoorClosed, DoorOpen, Droplets, Lightbulb, Sliders, Info, Eye, ArrowLeft, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, PanelBottom, AudioLines } from "lucide-react";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+const VENDING_VOICE_CLIPS = Object.freeze([
+  "/audio/vending-bienvenida.mp3",
+  "/audio/vending-inserta-monedas.mp3",
+]);
 
 class VendingSoundSystem {
   constructor() {
@@ -12,6 +17,34 @@ class VendingSoundSystem {
     this.isWaterActive = false;
     this.cachedNoiseBuffer = null;
     this.stopTimeout = null;
+    this.voiceArrayBuffers = new Map();
+    this.voiceAudioBuffers = new Map();
+    this.voiceFetchPromises = new Map();
+    this.activeVoiceNodes = [];
+    this.activeVoiceGain = null;
+    this.fallbackAudio = null;
+    this.fallbackTimeout = null;
+    this.voiceSequenceId = 0;
+    this.isVoicePlaying = false;
+    this.voiceListeners = new Set();
+  }
+
+  onVoiceStateChange(listener) {
+    this.voiceListeners.add(listener);
+    listener(this.isVoicePlaying);
+    return () => {
+      this.voiceListeners.delete(listener);
+    };
+  }
+
+  setVoicePlaying(playing) {
+    if (this.isVoicePlaying === playing) return;
+    this.isVoicePlaying = playing;
+    this.voiceListeners.forEach((listener) => {
+      try {
+        listener(playing);
+      } catch (_) {}
+    });
   }
 
   ensureContext() {
@@ -167,6 +200,162 @@ class VendingSoundSystem {
       this.stopTimeout = null;
     }
   }
+
+  preloadVoices(urls = VENDING_VOICE_CLIPS) {
+    if (typeof window === "undefined" || typeof fetch === "undefined") return;
+    urls.forEach((url) => {
+      if (this.voiceArrayBuffers.has(url) || this.voiceFetchPromises.has(url)) return;
+      const promise = fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((buf) => {
+          if (buf) this.voiceArrayBuffers.set(url, buf);
+          return buf;
+        })
+        .catch(() => null);
+      this.voiceFetchPromises.set(url, promise);
+    });
+  }
+
+  async getDecodedVoiceBuffer(url) {
+    if (!this.ctx) return null;
+    if (this.voiceAudioBuffers.has(url)) {
+      return this.voiceAudioBuffers.get(url);
+    }
+    let rawBuffer = this.voiceArrayBuffers.get(url);
+    if (!rawBuffer) {
+      if (!this.voiceFetchPromises.has(url)) {
+        this.preloadVoices([url]);
+      }
+      rawBuffer = await this.voiceFetchPromises.get(url);
+    }
+    if (!rawBuffer) return null;
+    try {
+      const decoded = await this.ctx.decodeAudioData(rawBuffer.slice(0));
+      this.voiceAudioBuffers.set(url, decoded);
+      return decoded;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  stopVoice() {
+    this.voiceSequenceId += 1;
+    if (this.activeVoiceNodes.length > 0) {
+      this.activeVoiceNodes.forEach((node) => {
+        try {
+          node.onended = null;
+          node.stop();
+        } catch (_) {}
+        try {
+          node.disconnect();
+        } catch (_) {}
+      });
+      this.activeVoiceNodes = [];
+    }
+    if (this.activeVoiceGain) {
+      try {
+        this.activeVoiceGain.disconnect();
+      } catch (_) {}
+      this.activeVoiceGain = null;
+    }
+    if (this.fallbackTimeout) {
+      clearTimeout(this.fallbackTimeout);
+      this.fallbackTimeout = null;
+    }
+    if (this.fallbackAudio) {
+      try {
+        this.fallbackAudio.onended = null;
+        this.fallbackAudio.pause();
+        this.fallbackAudio.currentTime = 0;
+      } catch (_) {}
+      this.fallbackAudio = null;
+    }
+    this.setVoicePlaying(false);
+  }
+
+  playVoiceFallback(urls, pauseSeconds, volume, seqId, index = 0) {
+    if (seqId !== this.voiceSequenceId || index >= urls.length) return;
+    try {
+      this.setVoicePlaying(true);
+      const audio = new Audio(urls[index]);
+      audio.volume = volume;
+      this.fallbackAudio = audio;
+      audio.onended = () => {
+        if (seqId !== this.voiceSequenceId) return;
+        if (index + 1 < urls.length) {
+          this.fallbackTimeout = setTimeout(() => {
+            this.playVoiceFallback(urls, pauseSeconds, volume, seqId, index + 1);
+          }, Math.round(pauseSeconds * 1000));
+        } else {
+          this.fallbackAudio = null;
+          this.setVoicePlaying(false);
+        }
+      };
+      audio.play().catch(() => {
+        if (seqId === this.voiceSequenceId) {
+          this.fallbackAudio = null;
+          this.setVoicePlaying(false);
+        }
+      });
+    } catch (_) {
+      if (seqId === this.voiceSequenceId) {
+        this.setVoicePlaying(false);
+      }
+    }
+  }
+
+  async playVoiceSequence(urls = VENDING_VOICE_CLIPS, pauseSeconds = 0.35, volume = 0.85) {
+    this.stopVoice();
+    const seqId = this.voiceSequenceId;
+    this.ensureContext();
+    this.setVoicePlaying(true);
+
+    if (!this.ctx) {
+      this.playVoiceFallback(urls, pauseSeconds, volume, seqId);
+      return;
+    }
+
+    try {
+      if (this.ctx.state === "suspended") {
+        await this.ctx.resume();
+      }
+      const buffers = await Promise.all(urls.map((url) => this.getDecodedVoiceBuffer(url)));
+      if (seqId !== this.voiceSequenceId) return;
+
+      const validBuffers = buffers.filter(Boolean);
+      if (validBuffers.length === 0) {
+        this.playVoiceFallback(urls, pauseSeconds, volume, seqId);
+        return;
+      }
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+      gain.connect(this.ctx.destination);
+      this.activeVoiceGain = gain;
+
+      let startTime = this.ctx.currentTime + 0.04;
+      validBuffers.forEach((buffer, idx) => {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(gain);
+        if (idx === validBuffers.length - 1) {
+          src.onended = () => {
+            if (seqId === this.voiceSequenceId) {
+              this.activeVoiceNodes = [];
+              this.setVoicePlaying(false);
+            }
+          };
+        }
+        src.start(startTime);
+        this.activeVoiceNodes.push(src);
+        startTime += buffer.duration + pauseSeconds;
+      });
+    } catch (_) {
+      if (seqId === this.voiceSequenceId) {
+        this.playVoiceFallback(urls, pauseSeconds, volume, seqId);
+      }
+    }
+  }
 }
 
 const audioService = new VendingSoundSystem();
@@ -199,13 +388,28 @@ const makeTexOverlay = () => TEX_OVERLAY_STYLE;
 // Callouts estaticos a nivel de modulo para evitar reasignacion continua en memoria
 const CALLOUTS = Object.freeze([
   {
+    id: "monedas",
+    title: "Monedero",
+    fullTitle: "Monedero Anti Robo",
+    body: "Validación multimoneda de alta seguridad.",
+    bodyMobile: "Blindaje anti robo",
+    side: "left",
+    sideMobile: "left",
+    bubble: { x: 2, y: 15 },
+    mobileY: 14,
+    color: "#f59e0b",
+    colorBg: "rgba(245, 158, 11, 0.25)",
+    colorBorder: "#f59e0b",
+    colorPing: "#fbbf24",
+  },
+  {
     id: "agua",
     title: "Módulo Agua",
     body: "Acero inoxidable grado alimenticio 304, con luz LED en el interior.",
     bodyMobile: "Acero inox 304 con luz LED interior",
     side: "left",
     sideMobile: "left",
-    bubble: { x: 2, y: 30 },
+    bubble: { x: 2, y: 51 },
     mobileY: 50,
     color: "#0ea5e9",
     colorBg: "rgba(14, 165, 233, 0.25)",
@@ -219,7 +423,7 @@ const CALLOUTS = Object.freeze([
     bodyMobile: "Acero inox 304 (10 o 4 L)",
     side: "left",
     sideMobile: "left",
-    bubble: { x: 2, y: 76 },
+    bubble: { x: 2, y: 88 },
     mobileY: 86,
     color: "#168387",
     colorBg: "rgba(22, 131, 135, 0.25)",
@@ -227,19 +431,19 @@ const CALLOUTS = Object.freeze([
     colorPing: "#2dd4bf",
   },
   {
-    id: "monedas",
-    title: "Monedero",
-    fullTitle: "Monedero Anti Robo",
-    body: "Validación multimoneda de alta seguridad.",
-    bodyMobile: "Blindaje anti robo",
+    id: "bocina",
+    title: "Bocina Voz",
+    fullTitle: "Bocina con Guía de Voz",
+    body: "Audio integrado de bienvenida e instrucciones paso a paso.",
+    bodyMobile: "Guía de voz integrada",
     side: "right",
-    sideMobile: "left",
-    bubble: { x: 97, y: 17 },
+    sideMobile: "right",
+    bubble: { x: 97, y: 15 },
     mobileY: 14,
-    color: "#f59e0b",
-    colorBg: "rgba(245, 158, 11, 0.25)",
-    colorBorder: "#f59e0b",
-    colorPing: "#fbbf24",
+    color: "#8b5cf6",
+    colorBg: "rgba(139, 92, 246, 0.25)",
+    colorBorder: "#8b5cf6",
+    colorPing: "#a78bfa",
   },
   {
     id: "pantalla",
@@ -249,7 +453,7 @@ const CALLOUTS = Object.freeze([
     side: "right",
     sideMobile: "right",
     bubble: { x: 97, y: 51 },
-    mobileY: 22,
+    mobileY: 50,
     color: "#3b82f6",
     colorBg: "rgba(59, 130, 246, 0.25)",
     colorBorder: "#3b82f6",
@@ -262,8 +466,8 @@ const CALLOUTS = Object.freeze([
     bodyMobile: "Entrega limpia",
     side: "right",
     sideMobile: "right",
-    bubble: { x: 97, y: 91 },
-    mobileY: 76,
+    bubble: { x: 97, y: 88 },
+    mobileY: 86,
     color: "#10b981",
     colorBg: "rgba(16, 185, 129, 0.25)",
     colorBorder: "#10b981",
@@ -300,6 +504,15 @@ const ZOOM_CONFIG = Object.freeze({
     badge: "Blindaje Antirrobo",
     subtitle: "Validador multimoneda de alta precisión y placa frontal blindada.",
   },
+  bocina: {
+    pinX: 83.2,
+    pinY: 19.2,
+    scale: 2.35,
+    rotX: 0,
+    rotY: 0,
+    badge: "Audio Guiado",
+    subtitle: "Bocina integrada con mensajes de bienvenida e instrucciones claras para el usuario.",
+  },
   pantalla: {
     pinX: 81.5,
     pinY: 40,
@@ -325,6 +538,8 @@ const VendingPrecise3D = ({
   onModeChange: propOnModeChange,
   showCallouts: propShowCallouts,
   onToggleCallouts: propOnToggleCallouts,
+  soundEnabled: propSoundEnabled,
+  onSoundEnabledChange: propOnSoundEnabledChange,
   onZoomChange,
   onActiveCalloutChange,
 }) => {
@@ -338,6 +553,13 @@ const VendingPrecise3D = ({
     setInternalMode(newMode);
     setActiveCalloutId(null);
     setZoomedCalloutId(null);
+    if (newMode === "controles") {
+      if (soundEnabled) {
+        audioService.playVoiceSequence(VENDING_VOICE_CLIPS, 0.35);
+      }
+    } else {
+      audioService.stopVoice();
+    }
     if (propOnModeChange) propOnModeChange(newMode);
   };
   const handleBack = () => {
@@ -345,6 +567,7 @@ const VendingPrecise3D = ({
       handleZoomOut();
       return;
     }
+    audioService.stopVoice();
     setActiveCalloutId(null);
     if (mode === "detalles") {
       setDoorAngle((prev) => {
@@ -377,9 +600,32 @@ const VendingPrecise3D = ({
   const [uvLight, setUvLight] = useState(false);
   const [shelfDown, setShelfDown] = useState(true);
   const [hasJug, setHasJug] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [internalSoundEnabled, setInternalSoundEnabled] = useState(true);
+  const soundEnabled = propSoundEnabled !== undefined ? propSoundEnabled : internalSoundEnabled;
+  const setSoundEnabled = useCallback((nextVal) => {
+    const resolved = typeof nextVal === "function" ? nextVal(soundEnabled) : nextVal;
+    setInternalSoundEnabled(resolved);
+    if (propOnSoundEnabledChange) propOnSoundEnabledChange(resolved);
+  }, [soundEnabled, propOnSoundEnabledChange]);
+  const [isVoicePlaying, setIsVoicePlaying] = useState(false);
 
   const pourTimerRef = useRef(null);
+
+  useEffect(() => audioService.onVoiceStateChange(setIsVoicePlaying), []);
+
+  useEffect(() => {
+    if (!soundEnabled) {
+      audioService.stopVoice();
+      audioService.stopWaterStream();
+    } else if (isPouring) {
+      audioService.startWaterStream();
+    }
+  }, [soundEnabled, isPouring]);
+
+  const replayVoice = useCallback(() => {
+    setSoundEnabled(true);
+    audioService.playVoiceSequence(VENDING_VOICE_CLIPS, 0.35);
+  }, [setSoundEnabled]);
 
   // Abrir la puerta en automatico al mostrar los detalles
   useEffect(() => {
@@ -417,6 +663,7 @@ const VendingPrecise3D = ({
           img.decode().catch(() => {});
         }
       });
+      audioService.preloadVoices(VENDING_VOICE_CLIPS);
     }
   }, []);
 
@@ -669,6 +916,7 @@ const VendingPrecise3D = ({
   }, []);
 
   const startPouring = useCallback(() => {
+    audioService.stopVoice();
     if (soundEnabled) audioService.startWaterStream();
     setIsPouring(true);
     setPourCountdown(5);
@@ -746,6 +994,7 @@ const VendingPrecise3D = ({
   };
 
   const handleZoomOut = useCallback(() => {
+    audioService.stopVoice();
     setZoomedCalloutId(null);
     setActiveCalloutId(null);
     resetView({ x: -10, y: -12 }, 650, "cubic-bezier(0.25, 1, 0.5, 1)");
@@ -755,6 +1004,9 @@ const VendingPrecise3D = ({
     if (zoomedCalloutId === id) {
       handleZoomOut();
       return;
+    }
+    if (id !== "bocina") {
+      audioService.stopVoice();
     }
     stopInertia();
     setZoomedCalloutId(id);
@@ -774,6 +1026,9 @@ const VendingPrecise3D = ({
     if (currentIdx === -1) return;
     const nextIdx = (currentIdx + direction + CALLOUTS.length) % CALLOUTS.length;
     const nextId = CALLOUTS[nextIdx].id;
+    if (nextId !== "bocina") {
+      audioService.stopVoice();
+    }
     stopInertia();
     setZoomedCalloutId(nextId);
     setActiveCalloutId(nextId);
@@ -841,6 +1096,7 @@ const VendingPrecise3D = ({
       stopInertia();
       if (resetTimeoutRef.current) clearTimeout(resetTimeoutRef.current);
       if (frameRafRef.current) cancelAnimationFrame(frameRafRef.current);
+      audioService.stopVoice();
       audioService.stopWaterStream();
     };
   }, [updateCalloutsVisibility]);
@@ -855,25 +1111,25 @@ const VendingPrecise3D = ({
       >
         {mode === "controles" ? (
           /* MODO CONTROLES: La barra se convierte en los controles con boton de regreso */
-          <div className="flex items-center justify-center flex-nowrap gap-1 sm:gap-1.5 px-2 py-1 sm:px-3 sm:py-1 rounded-full bg-white/95 border border-slate-200 shadow-md shadow-slate-900/5 backdrop-blur text-[10px] sm:text-[11px] font-semibold text-slate-700 max-w-full">
+          <div className="flex items-center justify-center flex-nowrap gap-1 px-2 py-1 sm:px-2.5 sm:py-1 rounded-full bg-white/95 border border-slate-200 shadow-md shadow-slate-900/5 backdrop-blur text-[10px] sm:text-[10.5px] font-semibold text-slate-700 max-w-full">
             {/* Boton de regreso */}
             <button
               type="button"
               onClick={handleBack}
-              className="p-1 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full text-slate-500 hover:text-[#168387] hover:bg-slate-100 transition-all cursor-pointer whitespace-nowrap"
+              className="p-1 sm:px-1.5 sm:py-1 flex items-center gap-1 rounded-full text-slate-500 hover:text-[#168387] hover:bg-slate-100 transition-all cursor-pointer whitespace-nowrap shrink-0"
               title="Regresar al selector"
             >
               <ArrowLeft size={13} />
               <span className="hidden sm:inline text-[10.5px]">Volver</span>
             </button>
 
-            <div className="h-3.5 w-px bg-slate-200" />
+            <div className="h-3.5 w-px bg-slate-200 shrink-0" />
 
             {/* Puerta */}
             <button
               type="button"
               onClick={toggleDoor}
-              className={`p-1.5 sm:px-2.5 sm:py-1 flex items-center gap-1 sm:gap-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap ${
+              className={`p-1.5 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 doorAngle > 10
                   ? "bg-slate-900 text-white shadow-sm"
                   : "hover:bg-slate-100 text-slate-700"
@@ -881,14 +1137,14 @@ const VendingPrecise3D = ({
               title={doorAngle > 10 ? "Cerrar puerta" : "Abrir puerta"}
             >
               {doorAngle > 10 ? <DoorOpen size={12} /> : <DoorClosed size={12} />}
-              <span className="hidden sm:inline">{doorAngle > 10 ? `Puerta (${Math.round(doorAngle)}°)` : "Abrir Puerta"}</span>
+              <span className="hidden sm:inline">{doorAngle > 10 ? `Puerta (${Math.round(doorAngle)}°)` : "Puerta"}</span>
             </button>
 
             {/* Agua */}
             <button
               type="button"
               onClick={togglePouring}
-              className={`p-1.5 sm:px-2.5 sm:py-1 flex items-center gap-1 sm:gap-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap ${
+              className={`p-1.5 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isPouring
                   ? "bg-cyan-500 text-slate-950 font-bold shadow-sm animate-pulse"
                   : "hover:bg-slate-100 text-slate-700"
@@ -903,12 +1159,12 @@ const VendingPrecise3D = ({
                   </span>
                   {/* En escritorio: icono animado y texto descriptivo con segundos */}
                   <Droplets size={12} className="hidden sm:inline animate-bounce" />
-                  <span className="hidden sm:inline">{`Despachando (${pourCountdown}s)`}</span>
+                  <span className="hidden sm:inline">{`Agua (${pourCountdown}s)`}</span>
                 </>
               ) : (
                 <>
                   <Droplets size={12} />
-                  <span className="hidden sm:inline">Despachar Agua</span>
+                  <span className="hidden sm:inline">Agua</span>
                 </>
               )}
             </button>
@@ -917,7 +1173,7 @@ const VendingPrecise3D = ({
             <button
               type="button"
               onClick={toggleLight}
-              className={`p-1.5 sm:px-2.5 sm:py-1 flex items-center gap-1 sm:gap-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap ${
+              className={`p-1.5 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 uvLight
                   ? "bg-white text-slate-900 font-bold shadow-[0_0_12px_rgba(255,255,255,0.7)] border border-slate-200"
                   : "hover:bg-slate-100 text-slate-700"
@@ -925,14 +1181,14 @@ const VendingPrecise3D = ({
               title={uvLight ? "Luz encendida (Clic para apagar)" : "Luz apagada (Clic para encender)"}
             >
               <Lightbulb size={12} className={uvLight ? "text-amber-400 drop-shadow animate-pulse" : "text-slate-500"} />
-              <span className="hidden sm:inline">{uvLight ? "Luz ON" : "Luz LED"}</span>
+              <span className="hidden sm:inline">{uvLight ? "Luz ON" : "Luz"}</span>
             </button>
 
             {/* Base abatible interior */}
             <button
               type="button"
               onClick={toggleShelf}
-              className={`p-1.5 sm:px-2.5 sm:py-1 flex items-center gap-1 sm:gap-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap ${
+              className={`p-1.5 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 shelfDown
                   ? "bg-[#168387] text-white shadow-sm"
                   : "hover:bg-slate-100 text-slate-700"
@@ -943,36 +1199,20 @@ const VendingPrecise3D = ({
               <span className="hidden sm:inline">{shelfDown ? "Base" : "Base ↑"}</span>
             </button>
 
-            {/* Sonido */}
+            {/* Reproducir audio de bienvenida nuevamente */}
             <button
               type="button"
-              onClick={() => {
-                const next = !soundEnabled;
-                setSoundEnabled(next);
-                if (!next && isPouring) {
-                  audioService.stopWaterStream();
-                } else if (next && isPouring) {
-                  audioService.startWaterStream();
-                }
-              }}
-              className={`p-1.5 sm:p-1.5 rounded-full transition-all cursor-pointer ${
-                soundEnabled
-                  ? "bg-slate-100 text-[#168387]"
-                  : "text-slate-400 hover:bg-slate-100"
+              onClick={replayVoice}
+              className={`p-1.5 sm:px-2 sm:py-1 flex items-center gap-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                isVoicePlaying
+                  ? "bg-violet-600 text-white shadow-sm"
+                  : "hover:bg-violet-50 text-slate-700"
               }`}
-              title={soundEnabled ? "Sonido activado" : "Sonido silenciado"}
+              aria-label="Repetir audio de bienvenida"
+              title={isVoicePlaying ? "Reproduciendo mensaje (Clic para repetir)" : "Repetir audio de bienvenida"}
             >
-              {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />}
-            </button>
-
-            {/* Recentrar */}
-            <button
-              type="button"
-              onClick={() => resetView({ x: -10, y: -12 })}
-              className="p-1.5 sm:p-1.5 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer"
-              title="Restablecer rotacion frontal"
-            >
-              <RotateCcw size={12} />
+              <AudioLines size={12} className={isVoicePlaying ? "animate-pulse" : "text-violet-600"} />
+              <span className="hidden sm:inline">{isVoicePlaying ? "Hablando" : "Voz"}</span>
             </button>
           </div>
         ) : mode === "detalles" ? (
@@ -1163,6 +1403,7 @@ const VendingPrecise3D = ({
                       { id: "agua", left: "27%", top: "45%" },
                       { id: "base", left: "27%", top: "68.5%" },
                       { id: "monedas", left: "57.5%", top: "22%" },
+                      { id: "bocina", left: "83.2%", top: "19.2%" },
                       { id: "pantalla", left: "81.5%", top: "40%" },
                       { id: "tapas", left: "80.5%", top: "91%" },
                     ].map((pin) => {
@@ -1548,7 +1789,7 @@ const VendingPrecise3D = ({
                         }`}
                         style={{ color: isSelected ? c.color : "#0f172a" }}
                       >
-                        {isMobile && !isZoomed && c.id === "monedas" ? c.title : (c.fullTitle || c.title)}
+                        {isMobile && !isZoomed && (c.id === "monedas" || c.id === "bocina") ? c.title : (c.fullTitle || c.title)}
                       </div>
                       <div
                         className={`text-slate-700 font-medium font-montserrat not-italic mt-0.5 sm:mt-1 ${
@@ -1559,6 +1800,31 @@ const VendingPrecise3D = ({
                       >
                         {isZoomed ? (ZOOM_CONFIG[c.id]?.subtitle || c.body) : (isMobile ? c.bodyMobile : c.body)}
                       </div>
+                      {isZoomed && c.id === "bocina" && (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            data-ui="true"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isVoicePlaying) {
+                                audioService.stopVoice();
+                              } else {
+                                replayVoice();
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all cursor-pointer ${
+                              isVoicePlaying
+                                ? "bg-violet-600 text-white shadow-sm"
+                                : "bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100"
+                            }`}
+                          >
+                            <AudioLines size={11} className={isVoicePlaying ? "animate-pulse" : ""} />
+                            <span>{isVoicePlaying ? "Detener audio" : "Escuchar audio"}</span>
+                          </button>
+                        </div>
+                      )}
                       {isZoomed ? (
                         <div className="flex mt-2 pt-1.5 border-t border-slate-200/70 items-center justify-between">
                           <div className="flex items-center gap-1.5">
